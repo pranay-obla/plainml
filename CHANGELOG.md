@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (December 1, 2026)
 
 - **New colours: navy, cream and coral.** The website, the 3D views and the HTML reports move from
   cardinal and gold to a 60/30/10 palette: cream does most of the work, navy carries the brand, and coral
