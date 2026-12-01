@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+- **New colours: navy, cream and coral.** The website, the 3D views and the HTML reports move from
+  cardinal and gold to a 60/30/10 palette: cream does most of the work, navy carries the brand, and coral
+  goes only on what you press and on the winning result. Built in OKLCH, with every text colour checked
+  for contrast in light and dark.
+  - The winning model is now **coral-copper metal** among matte bars, in the 3D views and on the home page,
+    where it turns to metal as it is crowned.
+  - Group colours in the 3D views were reordered so neighbouring groups stay distinct, including for
+    colour-blind readers; coral comes last, so it rarely colours a group.
+- **One light runs through the home page.**
+  - The navy hero has a slow, drifting light: cool high on the left, warm low behind the 3D.
+  - When the winning model is crowned, a light passes across its copper face, its warm glow spreads over
+    the floor, and a sheen crosses the Upload button.
+  - Below the hero, the navy dawns through a dusty blue and a peach horizon into the page's cream, and at
+    the foot of the page it turns back to night. With reduced motion, everything stays still.
+- **A clearer 3D hero.**
+  - The simple guess is a steel-blue bar you can see against the navy; it was close to invisible before.
+  - Only the winner and the simple guess are named, so the labels no longer pile up as the scene turns;
+    every bar is still named on hover.
+  - Every bar in the 3D views shades from its foot to its top.
+  - The caption and Pause sit on a frosted strip over the foot of the scene.
+  - On a phone the stage is taller, and the scene keeps its full width.
+- **Smaller touches on the home page:**
+  - In dark mode, cards sit a step lighter than the page.
+  - The band's gradient blends in OKLCH.
+  - The spreadsheet fades at its edge on phones while there is more to scroll.
+  - "Copy" turns into "Copied" with a soft blur.
+  - The nav's Upload button is drawn in outline, so the hero's own button is the only coral one on the
+    first screen.
+- **Fix:** on touch phones, the nav no longer shows the author's name squeezed beside the Upload button.
+
 ## 1.1.0 (November 25, 2026)
 
 - **A new home page.** A personal project page, built on real results:

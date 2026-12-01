@@ -8,67 +8,77 @@
   --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  /* plainml's brand: USC cardinal and gold on cream (light), on near-black (dark) */
-  --color-paper: #fff9ec; --color-paper-2: #fbf0d9; --color-paper-3: #f3e3c4;
-  --color-ink: #1d0808; --color-ink-2: #4f3a3a; --color-muted: #6f5858;
-  --color-rule: rgb(60 10 10 / 0.16);
-  --color-accent: #990000; --color-accent-ink: #fff9ec; --color-focus: #990000;
-  --color-gold: #ffcc00; --color-gold-ink: #1d0808;
-  --color-band: #990000; --color-band-2: #7a0000; --color-band-ink: #fff6e3; --color-band-ink-2: #f6d9c8; --color-band-rule: rgb(255 246 227 / 0.22);
-  --color-gold-hover: #ffd633;
+  /* plainml's palette, 60/30/10: cream does most of the work, navy carries the brand, and coral goes only on
+     what you press and on the winning result. Defined in OKLCH so equal lightness looks equal. */
+  --color-paper: #fcf7eb; --color-paper-2: #f5edde; --color-paper-3: #eadeca;
+  --color-ink: #0d1a32; --color-ink-2: #394860; --color-muted: #576478;
+  --color-rule: rgb(13 26 50 / 0.15);
+  --color-accent: #1d4682; --color-accent-ink: #fcf7eb; --color-focus: #1d4682;
+  --color-coral: #f7745d; --color-coral-ink: #0d1a32;
+  --color-band: #142f5b; --color-band-2: #0c1d40; --color-band-ink: #fbf4e6; --color-band-ink-2: #c0d3e8; --color-band-rule: rgb(251 244 230 / 0.22);
+  --color-coral-hover: #fe876c;
   --color-shade-1: rgb(0 0 0 / 0.12); --color-shade-3: rgb(0 0 0 / 0.55);
-  --color-band-shade: rgb(0 0 0 / 0.2); --color-band-wash: rgb(255 246 227 / 0.12);
-  --color-surface: #ffffff; --color-thumb: #ffffff; --color-code: #1d0808; --color-code-ink: #fff6e3; --color-code-muted: #c8a99a;
+  --color-band-shade: rgb(3 10 26 / 0.28); --color-band-wash: rgb(251 244 230 / 0.12); --color-band-glass: rgb(12 29 64 / 0.42); --color-tip-glass: rgb(251 244 230 / 0.82);
+  --color-surface: #fffdf9; --color-thumb: #fffdf9; --color-code: #0d1a32; --color-code-ink: #fbf4e6; --color-code-muted: #99a6b4;
+  /* the light: a cool drift and a warm glow in the navy band, a sheen on what you press, and the dawn the
+     band turns into (navy, a dusty blue, a peach horizon, then the page's cream), mixed in OKLab */
+  --color-glow-cool: rgb(74 124 200 / 0.38); --color-glow-warm: rgb(247 128 98 / 0.2); --color-glow-crown: rgb(247 128 98 / 0.26);
+  --color-sheen: rgb(255 250 240 / 0.6); --color-band-rule-2: rgb(251 244 230 / 0.42); --color-dock: rgb(8 21 48 / 0.62);
+  --dawn-1: #2a4878; --dawn-2: #8a9dbb; --dawn-3: #f4cdb2; --dawn-glow: rgb(247 150 110 / 0.5);
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-instrument), ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-jetbrains), ui-monospace, monospace;
   --display-weight: 700;
-  --radius-card: 18px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: 0 1px 2px rgb(60 10 10 / 0.06), 0 18px 40px -22px rgb(60 10 10 / 0.35);
+  --radius-card: 18px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: 0 1px 2px rgb(13 26 50 / 0.06), 0 18px 40px -22px rgb(13 26 50 / 0.32);
   --tracking-display: -0.035em;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-paper: #0c0505; --color-paper-2: #170b0b; --color-paper-3: #231111;
-    --color-ink: #fff6e3; --color-ink-2: #e2cfc0; --color-muted: #b49f92;
-    --color-rule: rgb(255 236 200 / 0.14);
-    --color-accent: #ffcc00; --color-accent-ink: #1d0808; --color-focus: #ffcc00;
-    --color-band: #7a0000; --color-band-2: #5c0000;
-    --color-surface: #170b0b; --color-thumb: #2e1717; --color-code: #050202; --color-code-ink: #fff6e3;
+    --color-paper: #060d1a; --color-paper-2: #0c1524; --color-paper-3: #172135;
+    --color-ink: #f8f1e3; --color-ink-2: #d7d0c3; --color-muted: #99a6b4;
+    --color-rule: rgb(248 241 227 / 0.13);
+    --color-accent: #9bc1f1; --color-accent-ink: #060d1a; --color-focus: #9bc1f1;
+    --color-band: #0a224a; --color-band-2: #05122e;
+    --color-surface: #121d30; --color-thumb: #22304a; --color-code: #03080f; --color-code-ink: #f8f1e3;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 40px -22px rgb(0 0 0 / 0.8);
+    --color-glow-cool: rgb(60 104 180 / 0.3); --color-glow-warm: rgb(247 128 98 / 0.16); --color-dock: rgb(4 12 30 / 0.66);
+    --dawn-1: #05122c; --dawn-2: #061026; --dawn-3: #070e20; --dawn-glow: rgb(247 128 98 / 0.12);
   }
 }
 :root[data-theme="dark"] {
-  --color-paper: #0c0505; --color-paper-2: #170b0b; --color-paper-3: #231111;
-  --color-ink: #fff6e3; --color-ink-2: #e2cfc0; --color-muted: #b49f92;
-  --color-rule: rgb(255 236 200 / 0.14);
-  --color-accent: #ffcc00; --color-accent-ink: #1d0808; --color-focus: #ffcc00;
-  --color-band: #7a0000; --color-band-2: #5c0000;
-  --color-surface: #170b0b; --color-thumb: #2e1717; --color-code: #050202; --color-code-ink: #fff6e3;
+  --color-paper: #060d1a; --color-paper-2: #0c1524; --color-paper-3: #172135;
+  --color-ink: #f8f1e3; --color-ink-2: #d7d0c3; --color-muted: #99a6b4;
+  --color-rule: rgb(248 241 227 / 0.13);
+  --color-accent: #9bc1f1; --color-accent-ink: #060d1a; --color-focus: #9bc1f1;
+  --color-band: #0a224a; --color-band-2: #05122e;
+  --color-surface: #121d30; --color-thumb: #22304a; --color-code: #03080f; --color-code-ink: #f8f1e3;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 40px -22px rgb(0 0 0 / 0.8);
+  --color-glow-cool: rgb(60 104 180 / 0.3); --color-glow-warm: rgb(247 128 98 / 0.16); --color-dock: rgb(4 12 30 / 0.66);
+  --dawn-1: #05122c; --dawn-2: #061026; --dawn-3: #070e20; --dawn-glow: rgb(247 128 98 / 0.12);
 }
 /* the held-out figure (Anatomy kit) on the page's paper: its own theme block, over the kit's .iso defaults */
 .iso.fig[data-theme] {
-  --anatomy-card: var(--color-surface); --anatomy-paper: #fffdf8; --anatomy-face: #fffdf8; --anatomy-top: #ffffff;
-  --anatomy-shade-0: #e6dccb; --anatomy-shade-1: #ede4d4; --anatomy-shade-2: #f3ecdf; --anatomy-shade-3: #f8f3ea;
-  --anatomy-lit-top: #ffcc00; --anatomy-lit-shade: #e0a800; --anatomy-lit: #990000;
-  --anatomy-hi: #2a1414; --anatomy-mid: #8e7a72; --anatomy-lo: #bfae9f; --anatomy-faint: #dccfbf; --anatomy-dot: #2a1414;
-  --anatomy-halo: #8a6f55; --anatomy-halo-opacity: 0.28; --anatomy-text: #5c4a45; --anatomy-strong: #1d0808;
-  --fig-ink: #1d0808; --fig-muted: #6f5858; --fig-accent: #990000;
+  --anatomy-card: var(--color-surface); --anatomy-paper: #fffdf9; --anatomy-face: #fffdf9; --anatomy-top: #ffffff;
+  --anatomy-shade-0: #e3dccf; --anatomy-shade-1: #ebe5d9; --anatomy-shade-2: #f2ede4; --anatomy-shade-3: #f8f4ed;
+  --anatomy-lit-top: #f7745d; --anatomy-lit-shade: #d95544; --anatomy-lit: #1d4682;
+  --anatomy-hi: #14213a; --anatomy-mid: #7a8292; --anatomy-lo: #b3b5b6; --anatomy-faint: #d6d2c9; --anatomy-dot: #14213a;
+  --anatomy-halo: #6b7385; --anatomy-halo-opacity: 0.28; --anatomy-text: #4a5468; --anatomy-strong: #0d1a32;
+  --fig-ink: #0d1a32; --fig-muted: #576478; --fig-accent: #1d4682;
 }
-/* the figure in dark mode: a warm dark plate, gold for what moves */
+/* the figure in dark mode: a navy plate, coral for the locked rows */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .iso.fig[data-theme] {
-  --anatomy-card: var(--color-surface); --anatomy-paper: #170b0b; --anatomy-face: #1d0e0e; --anatomy-top: #241212;
-    --anatomy-shade-0: #120808; --anatomy-shade-1: #160a0a; --anatomy-shade-2: #1a0c0c; --anatomy-shade-3: #1e0e0e;
-    --anatomy-lit-top: #ffcc00; --anatomy-lit-shade: #c99a00; --anatomy-lit: #ffcc00;
-    --anatomy-hi: #f3e2d4; --anatomy-mid: #8f7468; --anatomy-lo: #5a4038; --anatomy-faint: #3a2420; --anatomy-dot: #f3e2d4;
-    --anatomy-halo: #000000; --anatomy-halo-opacity: 0.6; --anatomy-text: #b49f92; --anatomy-strong: #fff6e3;
-    --fig-ink: #fff6e3; --fig-muted: #b49f92; --fig-accent: #ffcc00;
+  --anatomy-card: var(--color-surface); --anatomy-paper: #121d30; --anatomy-face: #16233a; --anatomy-top: #1c2b46;
+    --anatomy-shade-0: #0a1322; --anatomy-shade-1: #0d1729; --anatomy-shade-2: #101b2f; --anatomy-shade-3: #131f35;
+    --anatomy-lit-top: #f7745d; --anatomy-lit-shade: #c9503f; --anatomy-lit: #f7745d;
+    --anatomy-hi: #e8e4dc; --anatomy-mid: #7d8799; --anatomy-lo: #45506a; --anatomy-faint: #26324a; --anatomy-dot: #e8e4dc;
+    --anatomy-halo: #000000; --anatomy-halo-opacity: 0.6; --anatomy-text: #99a6b4; --anatomy-strong: #f8f1e3;
+    --fig-ink: #f8f1e3; --fig-muted: #99a6b4; --fig-accent: #f7745d;
   }
 }
 :root[data-theme="dark"] .iso.fig[data-theme] {
-  --anatomy-card: var(--color-surface); --anatomy-paper: #170b0b; --anatomy-face: #1d0e0e; --anatomy-top: #241212;
-  --anatomy-shade-0: #120808; --anatomy-shade-1: #160a0a; --anatomy-shade-2: #1a0c0c; --anatomy-shade-3: #1e0e0e;
-  --anatomy-lit-top: #ffcc00; --anatomy-lit-shade: #c99a00; --anatomy-lit: #ffcc00;
-  --anatomy-hi: #f3e2d4; --anatomy-mid: #8f7468; --anatomy-lo: #5a4038; --anatomy-faint: #3a2420; --anatomy-dot: #f3e2d4;
-  --anatomy-halo: #000000; --anatomy-halo-opacity: 0.6; --anatomy-text: #b49f92; --anatomy-strong: #fff6e3;
-  --fig-ink: #fff6e3; --fig-muted: #b49f92; --fig-accent: #ffcc00;
+  --anatomy-card: var(--color-surface); --anatomy-paper: #121d30; --anatomy-face: #16233a; --anatomy-top: #1c2b46;
+  --anatomy-shade-0: #0a1322; --anatomy-shade-1: #0d1729; --anatomy-shade-2: #101b2f; --anatomy-shade-3: #131f35;
+  --anatomy-lit-top: #f7745d; --anatomy-lit-shade: #c9503f; --anatomy-lit: #f7745d;
+  --anatomy-hi: #e8e4dc; --anatomy-mid: #7d8799; --anatomy-lo: #45506a; --anatomy-faint: #26324a; --anatomy-dot: #e8e4dc;
+  --anatomy-halo: #000000; --anatomy-halo-opacity: 0.6; --anatomy-text: #99a6b4; --anatomy-strong: #f8f1e3;
+  --fig-ink: #f8f1e3; --fig-muted: #99a6b4; --fig-accent: #f7745d;
 }

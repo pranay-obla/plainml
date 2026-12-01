@@ -5,8 +5,9 @@
 
 import { Html, Line, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Bar, Visual } from "@/lib/types";
 import { num } from "@/lib/format";
 import { seriesColor, usePalette, useReducedMotionPref, type Palette, type Tone } from "./theme";
@@ -80,6 +81,18 @@ function LabelLayer({ labels, refs }: { labels: Label[]; refs: MutableRefObject<
   );
 }
 
+// A stage taller than it is wide (the hero on a phone) zooms out, so the scene keeps the width it has on a
+// square stage instead of being cropped at the sides.
+function KeepWidth() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    camera.zoom = size.width < size.height ? (0.9 * size.width) / size.height : 1;
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+  return null;
+}
+
 // --- bars ------------------------------------------------------------------------------------------
 
 const HEIGHT = 3.2;
@@ -107,12 +120,14 @@ function barLayout(visual: Bars) {
   };
 }
 
-function barLabels(visual: Bars): Label[] {
+// `key`: only the bars that carry the story (the winner, and the simple guess it is measured against) are
+// named; the rest are named on hover. The home page's hero uses it, so the names never pile up as it turns.
+function barLabels(visual: Bars, key = false): Label[] {
   const { gap, width, origin, scale } = barLayout(visual);
   const every = visual.bars.length > 14 ? 2 : 1;
   const labels: Label[] = visual.bars
     .map((bar, i) => ({ bar, i }))
-    .filter(({ bar, i }) => i % every === 0 || bar.tone === "best" || bar.tone === "picked")
+    .filter(({ bar, i }) => (key ? bar.tone === "bad" : i % every === 0) || bar.tone === "best" || bar.tone === "picked")
     .map(({ bar, i }) => ({ text: shortLabel(bar.label), at: [origin[0] + i * gap, origin[1] - 0.05, 0.3], style: "below" }));
   for (const line of visual.lines || []) {
     labels.push({ text: `${line.label}: ${num(line.value)}`, at: [origin[0] + width - gap / 2, origin[1] + scale(line.value), 0], style: "right" });
@@ -127,24 +142,84 @@ const RISE_STEP = 0.065; // between one bar and the next
 const RISE = 0.7; // one bar's rise
 const CROWN = 0.55; // the winner's colour change, starting as the last bar settles
 const CROWN_LEAD = 0.3; // how long before the last bar lands the crown begins
+const GLINT = 1.5; // a light passing across the winner's metal face as it is crowned
+// The materials: the plain bars are matte, like glazed ceramic; the winner is brushed coral-copper metal,
+// lit by a soft studio room that three.js builds in the page (nothing is downloaded).
+const MATTE = { roughness: 0.82, metalness: 0 };
+const METAL = { roughness: 0.2, metalness: 0.88 };
 const easeOut = (u: number) => 1 - Math.pow(1 - u, 4);
+const easeInOut = (u: number) => (u < 0.5 ? 8 * u ** 4 : 1 - Math.pow(-2 * u + 2, 4) / 2);
 const clamp01 = (u: number) => Math.min(1, Math.max(0, u));
 
-function BarsView({ visual, palette, grow, begin }: { visual: Bars; palette: Palette; grow?: boolean; begin?: boolean }) {
+// Every bar is shaded from its foot to its top: dim where it meets the floor, full colour at the top, so the
+// bars rise out of the floor's shadow rather than standing on it. Vertex colours multiply the material's.
+function gradedBox(w: number, h: number, foot: [number, number, number]) {
+  const geometry = new THREE.BoxGeometry(w, h, w);
+  const position = geometry.getAttribute("position");
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const k = Math.pow(clamp01(position.getY(i) / h + 0.5), 0.8); // 0 at the foot, 1 at the top
+    colors[i * 3] = foot[0] + (1 - foot[0]) * k;
+    colors[i * 3 + 1] = foot[1] + (1 - foot[1]) * k;
+    colors[i * 3 + 2] = foot[2] + (1 - foot[2]) * k;
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+function BarsView({ visual, palette, grow, begin, onCrown }: { visual: Bars; palette: Palette; grow?: boolean; begin?: boolean; onCrown?: () => void }) {
   const [hover, setHover] = useState<number | null>(null);
   const [grown, setGrown] = useState(false);
   const bars = visual.bars;
   const { gap, width, origin, scale } = barLayout(visual);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const start = useRef<number | null>(null);
+  const glint = useRef<THREE.PointLight>(null);
+  const crownedOnce = useRef(false);
+  const winner = bars.findIndex((b) => b.tone === "best");
+  // the foot of every bar sinks toward the floor's colour; deeper on a dark ground
+  const geometries = useMemo(() => {
+    const foot: [number, number, number] = palette.dark ? [0.5, 0.56, 0.72] : [0.72, 0.74, 0.8];
+    const { scale: height } = barLayout(visual);
+    return visual.bars.map((bar) => gradedBox(0.5, height(bar.value), foot));
+  }, [visual, palette.dark]);
+  useEffect(() => () => geometries.forEach((g) => g.dispose()), [geometries]);
+  useEffect(() => {
+    // a scene that does not grow is crowned from the start
+    if (!grow && !crownedOnce.current) {
+      crownedOnce.current = true;
+      onCrown?.();
+    }
+  }, [grow, onCrown]);
   const plain = useMemo(() => new THREE.Color(palette.other), [palette.other]);
   const crown = useMemo(() => new THREE.Color(palette.highlight), [palette.highlight]);
+  const gl = useThree((state) => state.gl);
+  const studio = useMemo(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    return texture;
+  }, [gl]);
+  useEffect(() => () => studio.dispose(), [studio]);
   useFrame(({ clock }) => {
     if (!grow || grown || !begin) return; // the clock starts once the scene is on screen
     if (start.current === null) start.current = clock.elapsedTime;
     const t = clock.elapsedTime - start.current;
     const landed = RISE_DELAY + (bars.length - 1) * RISE_STEP + RISE;
     const crowned = landed - CROWN_LEAD;
+    if (t >= crowned && !crownedOnce.current) {
+      crownedOnce.current = true;
+      onCrown?.();
+    }
+    // the glint: a warm light crosses in front of the winner, left to right, and the studio's reflection
+    // slides across its faces with it
+    const g = clamp01((t - crowned - CROWN * 0.35) / GLINT);
+    const light = glint.current;
+    if (light && winner >= 0) {
+      const h = scale(bars[winner].value);
+      light.position.set(winner * gap - 0.55 + 0.65 * easeInOut(g), h * (0.75 - 0.3 * g), 0.62);
+      light.intensity = Math.sin(Math.PI * g) * 4.5;
+    }
     bars.forEach((bar, i) => {
       const mesh = meshes.current[i];
       if (!mesh) return;
@@ -152,10 +227,20 @@ function BarsView({ visual, palette, grow, begin }: { visual: Bars; palette: Pal
       mesh.scale.y = k;
       mesh.position.y = (scale(bar.value) * k) / 2;
       if (bar.tone === "best") {
-        (mesh.material as THREE.MeshStandardMaterial).color.lerpColors(plain, crown, easeOut(clamp01((t - crowned) / CROWN)));
+        // crowned: the colour and the metal arrive together
+        const c = easeOut(clamp01((t - crowned) / CROWN));
+        const material = mesh.material as THREE.MeshStandardMaterial;
+        material.color.lerpColors(plain, crown, c);
+        material.metalness = MATTE.metalness + (METAL.metalness - MATTE.metalness) * c;
+        material.roughness = MATTE.roughness + (METAL.roughness - MATTE.roughness) * c;
+        material.envMapIntensity = c * 1.25;
+        material.envMapRotation.y = (1 - easeInOut(g)) * -1.4;
       }
     });
-    if (t >= Math.max(landed, crowned + CROWN)) setGrown(true);
+    if (t >= Math.max(landed, crowned + CROWN * 0.35 + GLINT)) {
+      if (light) light.intensity = 0;
+      setGrown(true);
+    }
   });
   return (
     <group position={origin}>
@@ -176,8 +261,16 @@ function BarsView({ visual, palette, grow, begin }: { visual: Bars; palette: Pal
               }}
               onPointerOut={() => setHover((v) => (v === i ? null : v))}
             >
-              <boxGeometry args={[0.5, h, 0.5]} />
-              <meshStandardMaterial color={waiting && bar.tone === "best" ? palette.other : barColor(palette, bar)} roughness={0.55} metalness={0.05} emissive={hover === i ? barColor(palette, bar) : "#000000"} emissiveIntensity={hover === i ? 0.35 : 0} />
+              <primitive object={geometries[i]} attach="geometry" />
+              <meshStandardMaterial
+                vertexColors
+                color={waiting && bar.tone === "best" ? palette.other : barColor(palette, bar)}
+                {...(bar.tone === "best" && !waiting ? METAL : MATTE)}
+                envMap={bar.tone === "best" ? studio : null}
+                envMapIntensity={bar.tone === "best" && !waiting ? 1.25 : 0}
+                emissive={hover === i ? barColor(palette, bar) : "#000000"}
+                emissiveIntensity={hover === i ? 0.35 : 0}
+              />
             </mesh>
             {hover === i ? <Tip position={[0, h + 0.2, 0]} title={bar.label} detail={`${visual.value_label}: ${num(bar.value)}${bar.note ? ` · ${bar.note}` : ""}`} /> : null}
           </group>
@@ -189,6 +282,7 @@ function BarsView({ visual, palette, grow, begin }: { visual: Bars; palette: Pal
           <Line key={line.label} points={[[-gap, y, 0], [width - gap / 2, y, 0]]} color={palette.ink2} lineWidth={1.5} dashed dashSize={0.18} gapSize={0.12} />
         );
       })}
+      {grow ? <pointLight ref={glint} color="#ffe6d8" intensity={0} distance={1.25} decay={2} /> : null}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[width / 2 - gap / 2, -0.001, 0]}>
         <planeGeometry args={[width + gap, 2.2]} />
         <meshBasicMaterial color={palette.line} transparent opacity={palette.dark ? 0.5 : 0.7} depthWrite={false} />
@@ -336,26 +430,51 @@ function SeriesView({ visual, palette }: { visual: Series; palette: Palette }) {
   );
 }
 
-export default function Scenes({ visual, tone, spin, far = 1, grow, begin = true, onReady }: { visual: Visual; tone?: Tone; spin?: boolean; far?: number; grow?: boolean; begin?: boolean; onReady?: () => void }) {
+export default function Scenes({
+  visual,
+  tone,
+  spin,
+  far = 1,
+  grow,
+  begin = true,
+  keyLabels,
+  lift = 0,
+  onReady,
+  onCrown,
+}: {
+  visual: Visual;
+  tone?: Tone;
+  spin?: boolean;
+  far?: number;
+  grow?: boolean;
+  begin?: boolean;
+  keyLabels?: boolean; // name only the winner and the simple guess
+  lift?: number; // raise the scene in its frame (camera and target move down together), clearing room below it
+  onReady?: () => void;
+  onCrown?: () => void; // the winner has its colour (at once, unless it grows)
+}) {
   const palette = usePalette(tone);
   const still = useReducedMotionPref();
-  const labels = useMemo(() => (visual.type === "bars" ? barLabels(visual) : visual.type === "series" ? seriesLabels(visual) : []), [visual]);
+  const labels = useMemo(() => (visual.type === "bars" ? barLabels(visual, keyLabels) : visual.type === "series" ? seriesLabels(visual) : []), [visual, keyLabels]);
   const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
   if (!palette) return null;
   const base: [number, number, number] = visual.type === "series" ? [0, 2.6, 7.5] : visual.type === "points" ? [4.8, 3.2, 6.4] : [0, 2.2, 8.2];
   const camera = base.map((v) => v * far) as [number, number, number]; // `far` > 1 backs the camera off (a narrow stage)
+  camera[1] -= lift;
   return (
     <div style={{ position: "absolute", inset: 0 }}>
     <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }} onCreated={() => onReady?.()}>
       <Projector labels={labels} refs={labelRefs} />
+      <KeepWidth />
       <ambientLight intensity={palette.dark ? 0.7 : 0.95} />
       <directionalLight position={[4, 8, 6]} intensity={palette.dark ? 1.4 : 1.1} />
       <directionalLight position={[-6, 3, -4]} intensity={0.35} />
-      {visual.type === "bars" ? <BarsView visual={visual} palette={palette} grow={grow && !still} begin={begin} /> : null}
+      {visual.type === "bars" ? <BarsView visual={visual} palette={palette} grow={grow && !still} begin={begin} onCrown={onCrown} /> : null}
       {visual.type === "points" ? <PointsView visual={visual} palette={palette} /> : null}
       {visual.type === "series" ? <SeriesView visual={visual} palette={palette} /> : null}
       <OrbitControls
         makeDefault
+        target={[0, -lift, 0]}
         enablePan={false}
         minDistance={4}
         maxDistance={16 * far}

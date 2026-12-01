@@ -5,7 +5,7 @@
 // the live scene loads when the stage nears the screen and fades in over it.
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Visual } from "@/lib/types";
 import { hasWebGL, type Tone } from "../three/theme";
 
@@ -22,6 +22,8 @@ export function SceneStage({
   forceStill,
   grow,
   floor,
+  keyLabels,
+  dock,
 }: {
   visual: Visual | null;
   tone?: Tone;
@@ -33,6 +35,8 @@ export function SceneStage({
   forceStill?: boolean; // the data could not load: keep the still capture
   grow?: boolean; // the bars rise from the floor on arrival (the hero); the still stays hidden meanwhile
   floor?: string; // with grow: a still of the scene's first frame (the empty floor), shown until the canvas is
+  keyLabels?: boolean; // name only the winner and the simple guess
+  dock?: ReactNode; // a frosted strip over the foot of the scene, holding the caption (and the Pause control)
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [gl, setGl] = useState<boolean | null>(null);
@@ -43,6 +47,8 @@ export function SceneStage({
   const [ready, setReady] = useState(false); // the canvas exists
   const [late, setLate] = useState(false); // too slow to grow: show the still and cross-fade instead
   const stillRef = useRef<HTMLImageElement>(null);
+  const [crowned, setCrowned] = useState(false); // the winner has its colour: the page's warm light follows it
+  const crown = useCallback(() => setCrowned(true), []);
 
   useEffect(() => {
     setGl(hasWebGL());
@@ -89,28 +95,51 @@ export function SceneStage({
   }, [live, growing, ready]);
   // what the CSS needs before and after the check: "grow" keeps the still hidden, "still" brings it back
   const glState = gl === null ? undefined : gl && !forceStill ? (growing ? "grow" : "live") : "still";
+  // a still is crowned already; so is a scene that does not grow (reduced motion, a slow load)
+  const isCrowned = crowned || glState === "still" || (gl !== null && !growing);
+  const pause =
+    live && spin ? (
+      <button type="button" className="stage__pause" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+        {paused ? "Turn" : "Pause"}
+      </button>
+    ) : null;
 
   return (
     <div
       ref={ref}
-      className={["stage", className, grow ? "stage--grow" : ""].filter(Boolean).join(" ")}
+      className={["stage", className, grow ? "stage--grow" : "", dock ? "stage--docked" : ""].filter(Boolean).join(" ")}
       data-shown={live && shown}
       data-gl={glState}
+      data-crowned={gl === null ? undefined : isCrowned}
     >
       <div className="stage__view" role="img" aria-label={label}>
         {grow && floor ? <img className="stage__floor" src={floor} alt="" /> : null}
         <img ref={stillRef} className="stage__still" src={still} alt="" />
         {live ? (
           <div className="stage__live">
-            <Scenes visual={visual as Visual} tone={tone} spin={spin && !paused} far={far} grow={growing} begin={shown} onReady={() => setReady(true)} />
+            <Scenes
+              visual={visual as Visual}
+              tone={tone}
+              spin={spin && !paused}
+              far={far}
+              grow={growing}
+              begin={shown}
+              keyLabels={keyLabels}
+              lift={dock ? 0.75 : 0}
+              onReady={() => setReady(true)}
+              onCrown={crown}
+            />
           </div>
         ) : null}
       </div>
-      {live && spin ? (
-        <button type="button" className="stage__pause" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {paused ? "Turn" : "Pause"}
-        </button>
-      ) : null}
+      {dock ? (
+        <div className="stage__dock">
+          {dock}
+          {pause}
+        </div>
+      ) : (
+        pause
+      )}
     </div>
   );
 }

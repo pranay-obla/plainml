@@ -70,6 +70,22 @@ export function BeforeAfter() {
       window.clearTimeout(timer);
     };
   }, []);
+  // the spreadsheet scrolls sideways on a phone: its right edge fades while there is more to see
+  const scroller = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", check);
+      ro.disconnect();
+    };
+  }, []);
   const pick = (value: boolean) => {
     touched.current = true;
     setAfter(value);
@@ -97,7 +113,7 @@ export function BeforeAfter() {
       <div className="ba__panes">
         <div className="ba__pane ba__before" data-on={!after} aria-hidden={live && after}>
           <p className="ba__file">churn.csv, 1,500 rows</p>
-          <div className="ba__scroll">
+          <div className="ba__scroll" ref={scroller} data-more={more}>
             <table className="sheet">
               <thead>
                 <tr>

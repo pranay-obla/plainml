@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-// Categorical colors for groups, in a fixed order (checked for color-blind separation against
-// each theme's surface). A seventh group onwards shares "other".
+// Categorical colors for groups, in a fixed order: neighbours are at least 15 apart in OKLab, and at least
+// 8 apart under simulated deuteranopia and protanopia. A seventh group onwards shares "other".
 const SERIES = {
-  light: ["#b3261e", "#2a78d6", "#c98500", "#1baf7a", "#6250d6", "#e87ba4"],
-  dark: ["#e66767", "#3987e5", "#c98500", "#199e70", "#9085e9", "#d55181"],
-  // on the cardinal band: no reds; gold, cream and cool hues that read on #990000
-  band: ["#ffcc00", "#fff6e3", "#8fd0ff", "#7be0b0", "#d4b8ff", "#ffb4a8"],
+  light: ["#c98500", "#c2417a", "#2a78d6", "#1baf7a", "#6250d6", "#d9553f"],
+  dark: ["#c98500", "#d55181", "#3987e5", "#199e70", "#9085e9", "#f7745d"],
+  // on the navy band: no dark blues; cream and light hues that read on #142f5b. Coral, the accent, comes last in
+  // every list, so it only colours a group when there are six
+  band: ["#fbf4e6", "#8fd0ff", "#ffe08a", "#d4b8ff", "#7be0b0", "#f7745d"],
 };
 
 export interface Palette {
@@ -36,13 +37,14 @@ function isDark(): boolean {
 export type Tone = "light" | "dark" | "band";
 
 function palette(tone?: Tone): Palette {
-  // "band": drawn on the home page's cardinal hero, cream bars and a gold winner on a deeper red floor
+  // "band": drawn on the home page's navy hero, cream bars and a coral-copper winner on a deeper navy floor;
+  // "bad" (the simple guess) is a cool steel blue, so the bar the winner is measured against stays visible
   if (tone === "band")
-    return { dark: true, bg: "#990000", surface: "#7a0000", ink: "#fff6e3", ink2: "#f6d9c8", muted: "#d9a493", line: "#6a0000", highlight: "#ffcc00", gold: "#ffcc00", warn: "#ffb020", bad: "#4a0000", series: SERIES.band, other: "#f3d9c9" };
+    return { dark: true, bg: "#142f5b", surface: "#0c1d40", ink: "#fbf4e6", ink2: "#c0d3e8", muted: "#8fa6c2", line: "#061431", highlight: "#f7745d", gold: "#f7745d", warn: "#ffb020", bad: "#8ea6cc", series: SERIES.band, other: "#eee8dc" };
   const dark = tone ? tone === "dark" : isDark();
   return dark
-    ? { dark, bg: "#0c0505", surface: "#1d0e0e", ink: "#fff6e3", ink2: "#cdb9aa", muted: "#6e5a52", line: "#3a2420", highlight: "#ffcc00", gold: "#ffcc00", warn: "#ffb020", bad: "#ff6b5e", series: SERIES.dark, other: "#8a7a72" }
-    : { dark, bg: "#fff9ec", surface: "#fbf4e6", ink: "#1d0808", ink2: "#5f4747", muted: "#c9b8a6", line: "#e6d8c2", highlight: "#990000", gold: "#e0a800", warn: "#9a5b00", bad: "#b3261e", series: SERIES.light, other: "#a39588" };
+    ? { dark, bg: "#060d1a", surface: "#121d30", ink: "#f8f1e3", ink2: "#d7d0c3", muted: "#5d6a80", line: "#22304a", highlight: "#f7745d", gold: "#f7745d", warn: "#ffb020", bad: "#ff4d7a", series: SERIES.dark, other: "#7d8799" }
+    : { dark, bg: "#fcf7eb", surface: "#f5edde", ink: "#0d1a32", ink2: "#394860", muted: "#b3b5b6", line: "#e3dccf", highlight: "#e0604a", gold: "#e0604a", warn: "#9a5b00", bad: "#b0203f", series: SERIES.light, other: "#8f96a3" };
 }
 
 export function seriesColor(p: Palette, index: number): string {
@@ -50,7 +52,7 @@ export function seriesColor(p: Palette, index: number): string {
 }
 
 /** The current theme's colors, updated when the theme changes; `tone` fixes them (a scene drawn on a
- *  coloured ground, like the home page's cardinal hero). */
+ *  coloured ground, like the home page's navy hero). */
 export function usePalette(tone?: Tone): Palette | null {
   const [value, setValue] = useState<Palette | null>(null);
   useEffect(() => {

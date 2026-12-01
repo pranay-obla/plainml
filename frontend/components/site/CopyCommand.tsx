@@ -18,7 +18,10 @@ export function CopyCommand({ command, tone }: { command: string; tone?: "band" 
     <button type="button" className={tone ? `cmd cmd--${tone}` : "cmd"} onClick={copy} data-state={state}>
       <code>{command}</code>
       <span className="cmd__state" aria-live="polite">
-        {state === "copied" ? "Copied" : state === "failed" ? "Select it to copy" : "Copy"}
+        {/* keyed by state, so each new label comes in from a soft blur instead of popping */}
+        <span key={state} className="cmd__label">
+          {state === "copied" ? "Copied" : state === "failed" ? "Select it to copy" : "Copy"}
+        </span>
       </span>
     </button>
   );

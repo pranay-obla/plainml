@@ -1,16 +1,17 @@
 /* Hallmark · shape: Split Studio (draw fab9a7, nav swapped from search-led to a plain bar: nothing to search) · genre: modern-minimal · theme: brand · redesign: full
- * paper: oklch(98.4% 0.019 88) · accent: oklch(44.6% 0.18 29) · display: Bricolage Grotesque · body: Instrument Sans · hero: Counter · nav: edge-aligned bar with the maker's byline · footer: letter close · signature: the live 3D model comparison on cardinal
- * axes: light/grotesk-sans/chromatic-red · posture: Counter · contrast: pass · fold: pass · v2.0.0 */
+ * paper: oklch(97.6% 0.016 85) · band: oklch(31% 0.085 260) · accent: oklch(71% 0.165 32) · display: Bricolage Grotesque · body: Instrument Sans · hero: Counter · nav: edge-aligned bar with the maker's byline · footer: letter close · signature: the live 3D model comparison on navy, crowned in coral-copper by a passing light that then dawns into the page
+ * axes: light/grotesk-sans/chromatic-navy · posture: Counter · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · dropped #checks, #files, #runs, #tasks, #top, #private and their headings · the sections were recomposed: checks and files folded into "Tested on rows it never saw" and "Runs in your browser", the runs window became the real screenshot in the letter close */
-/* Hallmark · answered F4 · the gold button is the one primary; the pressed switch segment is a control state, not a second button */
+/* Hallmark · answered F4 · the coral button is the one primary (coral is the 10%: what you press and the winning result); the pressed switch segment is a control state, not a second button */
 /* Hallmark · pre-emit critique: P3 H3 E3 S3 R2 V3 · weakest: R (rhythm), each row a different proof object so the split never reads as a template */
+/* Hallmark · dismissed 29 · the author chose glass for the live 3D only: the caption dock (with Pause) and the hover tip float over the turning scene, which blurs behind them; no flat surface on the page is glass */
 @import url("./tokens.css");
 @import url("./base.css");
 
 /* ---- page frame ---------------------------------------------------------------------------------- */
 .site { --container: 1280px; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
 .site .container { max-width: var(--container); }
-.skip { position: absolute; left: var(--space-md); top: -100px; z-index: var(--z-modal); background: var(--color-gold); color: var(--color-gold-ink); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-pill); }
+.skip { position: absolute; left: var(--space-md); top: -100px; z-index: var(--z-modal); background: var(--color-coral); color: var(--color-coral-ink); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-pill); }
 .skip:focus-visible { top: var(--space-md); }
 
 /* ---- buttons, the copyable command ------------------------------------------------------------------ */
@@ -19,25 +20,44 @@
 .btn .arrow { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-short) var(--ease-out); }
 .btn:hover .arrow { transform: translateX(3px); }
 .btn--sm { min-height: 40px; padding: 0 var(--space-md); font-size: var(--text-sm); }
-.btn--gold { background: var(--color-gold); color: var(--color-gold-ink); box-shadow: 0 1px 0 var(--color-shade-1), 0 10px 24px -12px var(--color-shade-3); }
-.btn--gold:hover { background: var(--color-gold-hover); }
+.btn--coral { position: relative; overflow: hidden; isolation: isolate; background: var(--color-coral) linear-gradient(in oklch 180deg, var(--color-coral-hover), var(--color-coral) 70%); color: var(--color-coral-ink); box-shadow: 0 1px 0 var(--color-shade-1), 0 10px 24px -12px var(--color-shade-3); }
+.btn--coral:hover { box-shadow: 0 1px 0 var(--color-shade-1), 0 14px 28px -12px var(--color-shade-3); }
+/* the sheen: the same light that crosses the winning bar, passing over what you press */
+.btn--coral::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, transparent 32%, var(--color-sheen) 50%, transparent 68%); transform: translateX(-115%); }
+.btn--coral:hover::after { transform: translateX(115%); transition: transform 900ms var(--ease-in-out); }
+@keyframes sheen { from { transform: translateX(-115%); } to { transform: translateX(115%); } }
+/* on the band, the hero's own button is the one coral press target; the nav's copy of it is drawn in outline */
+.btn--ghost { background: transparent; color: var(--color-band-ink); border-color: var(--color-band-rule-2); }
+.btn--ghost:hover { background: var(--color-band-wash); border-color: var(--color-band-ink-2); }
 .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.band .btn:focus-visible, .band .cmd:focus-visible { outline-color: var(--color-gold); }
+.band .btn:focus-visible, .band .cmd:focus-visible { outline-color: var(--color-coral); }
 
 .cmd { display: inline-flex; align-items: center; gap: var(--space-md); min-height: 52px; padding: 0 var(--space-xs) 0 var(--space-lg); border-radius: var(--radius-pill); border: 1px solid var(--color-rule); background: var(--color-surface); color: var(--color-ink); cursor: pointer; transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .cmd code { font: 500 var(--text-sm)/1 var(--font-outlier); }
 .cmd__state { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--color-paper-2); font-size: var(--text-xs); font-weight: 600; color: var(--color-ink-2); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .cmd:hover { border-color: var(--color-ink-2); }
 .cmd:active { transform: scale(0.98); }
+@keyframes label-swap { from { opacity: 0; filter: blur(4px); transform: scale(0.96); } }
+.cmd__label { display: inline-block; animation: label-swap var(--dur-short) var(--ease-out) both; }
 .cmd[data-state="copied"] .cmd__state { background: var(--color-accent); color: var(--color-accent-ink); }
 .cmd--band { background: var(--color-band-shade); border-color: var(--color-band-rule); color: var(--color-band-ink); }
 .cmd--band:hover { border-color: var(--color-band-ink-2); }
 .cmd--band .cmd__state { background: var(--color-band-wash); color: var(--color-band-ink); }
-.cmd--band[data-state="copied"] .cmd__state { background: var(--color-gold); color: var(--color-gold-ink); }
+.cmd--band[data-state="copied"] .cmd__state { background: var(--color-coral); color: var(--color-coral-ink); }
 
 /* ---- the cardinal band: nav and hero ------------------------------------------------------------------ */
-.band { background: radial-gradient(120% 90% at 78% 40%, var(--color-band) 0%, var(--color-band-2) 100%); color: var(--color-band-ink); }
-.band ::selection { background: var(--color-gold); color: var(--color-gold-ink); }
+.band { position: relative; isolation: isolate; overflow: clip; color: var(--color-band-ink);
+  background: linear-gradient(transparent 72%, var(--color-band-2)), radial-gradient(120% 90% at 78% 40%, var(--color-band) 0%, var(--color-band-2) 100%);
+  background: linear-gradient(in oklch, transparent 72%, var(--color-band-2)), radial-gradient(in oklch 120% 90% at 78% 40%, var(--color-band) 0%, var(--color-band-2) 100%); }
+/* the band's light: a cool light drifting high on the left, and a warm one low behind the 3D that brightens
+   when the winner is crowned. Both are large soft layers moved by transform only */
+.band::before, .band::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.band::before { inset: -30% -20% 16% -30%; background: radial-gradient(closest-side, var(--color-glow-cool), transparent); }
+.band::after { inset: 12% -6% 10% 38%; background: radial-gradient(closest-side, var(--color-glow-warm), transparent); opacity: 0.45; transition: opacity 1.6s var(--ease-out); }
+.band:has(.stage[data-crowned="true"])::after { opacity: 1; }
+@keyframes drift { from { transform: translate3d(-3%, 2%, 0) rotate(-4deg); } to { transform: translate3d(4%, -3%, 0) rotate(5deg) scale(1.08); } }
+@keyframes breathe { from { transform: scale(0.94); } to { transform: translate3d(-2%, -2%, 0) scale(1.06); } }
+.band ::selection { background: var(--color-coral); color: var(--color-coral-ink); }
 .nav { display: flex; align-items: center; gap: var(--space-lg); min-height: 76px; }
 .nav__mark { display: inline-flex; align-items: center; gap: var(--space-xs); color: inherit; text-decoration: none; font: var(--display-weight) var(--text-lg)/1 var(--font-display); letter-spacing: -0.02em; }
 .nav__mark img { border-radius: 8px; box-shadow: 0 0 0 1px var(--color-band-rule); }
@@ -46,7 +66,7 @@
 .nav__links { display: flex; gap: var(--space-lg); margin: 0 0 0 auto; padding: 0; list-style: none; }
 .nav__links a { color: var(--color-band-ink-2); font-size: var(--text-sm); text-decoration: none; padding-block: var(--space-xs); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .nav__links a:hover { color: var(--color-band-ink); background-size: 100% 1px; }
-.nav__links a:focus-visible, .nav__by:focus-visible, .nav__mark:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 4px; border-radius: 4px; }
+.nav__links a:focus-visible, .nav__by:focus-visible, .nav__mark:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 4px; border-radius: 4px; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; min-height: min(calc(100svh - 76px), 820px); padding-block: var(--space-xl) var(--space-2xl); }
 .hero h1 { font-size: clamp(2.5rem, 3.5vw + 0.6rem, 4.25rem); line-height: 1; max-width: 16ch; color: var(--color-band-ink); }
@@ -66,18 +86,26 @@
 /* a vertical swipe scrolls the page; a sideways drag turns the scene */
 .stage canvas { touch-action: pan-y; cursor: grab; }
 .stage canvas:active { cursor: grabbing; }
-.stage__pause { position: absolute; right: var(--space-sm); bottom: var(--space-sm); z-index: var(--z-raised); min-height: 32px; padding: 0 var(--space-sm); border-radius: var(--radius-pill); border: 1px solid var(--color-band-rule); background: var(--color-band-shade); color: var(--color-band-ink); font: 600 var(--text-xs)/1 var(--font-body); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.stage__pause { position: absolute; right: var(--space-sm); bottom: var(--space-sm); z-index: var(--z-raised); min-height: 32px; padding: 0 var(--space-sm); border-radius: var(--radius-pill); border: 1px solid var(--color-band-rule); background: var(--color-band-glass); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); color: var(--color-band-ink); font: 600 var(--text-xs)/1 var(--font-body); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
 .stage__pause:hover { background: var(--color-band-wash); }
-.stage__pause:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-.stage--hero { aspect-ratio: 1 / 1; max-height: 66svh; width: 100%; border-radius: 28px; background: radial-gradient(80% 70% at 50% 60%, var(--color-band-shade), transparent 70%); }
+/* the dock: the caption and Pause on one frosted strip over the foot of the scene, which turns behind it */
+.stage__dock { position: absolute; left: var(--space-sm); right: var(--space-sm); bottom: var(--space-sm); z-index: var(--z-raised); display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md); border-radius: calc(28px - var(--space-sm)); border: 1px solid var(--color-band-rule); background: var(--color-dock); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+.stage__dock .readout { flex: 1; }
+.stage__dock .stage__pause { position: static; flex: none; background: var(--color-band-wash); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.stage__dock .stage__pause:hover { background: var(--color-band-rule-2); }
+.stage__pause:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 2px; }
+.stage--hero { aspect-ratio: 1 / 1; max-height: 72svh; width: 100%; border-radius: 28px; background: radial-gradient(80% 70% at 50% 60%, var(--color-band-shade), transparent 70%); }
+/* crowned: the winner's warm light spills onto the floor under the scene */
+.stage--hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(55% 38% at 46% 64%, var(--color-glow-crown), transparent); opacity: 0; transition: opacity 1.4s var(--ease-out); }
+.stage--hero[data-crowned="true"]::before { opacity: 1; }
 .stage--hero .axis-label { color: var(--color-band-ink-2); font: 600 11px/1.2 var(--font-outlier); }
-.stage--card { aspect-ratio: 4 / 3; border-radius: var(--radius-card); background: radial-gradient(120% 90% at 70% 35%, var(--color-band) 0%, var(--color-band-2) 100%); color: var(--color-band-ink); }
+.stage--card { aspect-ratio: 4 / 3; border-radius: var(--radius-card); background: radial-gradient(120% 90% at 70% 35%, var(--color-band) 0%, var(--color-band-2) 100%); background: radial-gradient(in oklch 120% 90% at 70% 35%, var(--color-band) 0%, var(--color-band-2) 100%); color: var(--color-band-ink); }
 .stage--card .axis-label { color: var(--color-band-ink-2); font: 600 11px/1.2 var(--font-outlier); }
-.stage--card .tip { background: var(--color-band-ink); color: var(--color-gold-ink); }
+.stage--card .tip { background: var(--color-tip-glass); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); box-shadow: inset 0 0 0 1px var(--color-band-rule); color: var(--color-coral-ink); }
 .stage .axis-label { pointer-events: none; white-space: nowrap; transform: translate(-50%, 0); }
 .stage .axis-label.left { transform: translate(-100%, -50%); padding-right: var(--space-xs); }
 .stage .tip { pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); white-space: nowrap; background: var(--color-ink); color: var(--color-paper); padding: var(--space-xs) var(--space-sm); border-radius: 10px; font-size: var(--text-xs); }
-.stage--hero .tip { background: var(--color-band-ink); color: var(--color-gold-ink); }
+.stage--hero .tip { background: var(--color-tip-glass); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); box-shadow: inset 0 0 0 1px var(--color-band-rule); color: var(--color-coral-ink); }
 .stage .tip b { display: block; }
 
 .readout { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); align-items: baseline; margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
@@ -136,7 +164,7 @@ main > .row:first-child { border-top: 0; padding-top: var(--section-gap); }
 .ba__score b { color: var(--color-accent); }
 .ba__findings { margin: var(--space-lg) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-sm); }
 .ba__findings li { padding-left: var(--space-lg); position: relative; color: var(--color-ink-2); }
-.ba__findings li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 10px; height: 10px; border-radius: 3px; background: var(--color-gold); box-shadow: inset 0 0 0 1px var(--color-shade-1); }
+.ba__findings li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 10px; height: 10px; border-radius: 3px; background: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-shade-1); }
 
 /* the jobs */
 .jobs { display: grid; gap: var(--space-md); }
@@ -161,9 +189,9 @@ main > .row:first-child { border-top: 0; padding-top: var(--section-gap); }
 .way__icons { display: flex; gap: var(--space-sm); padding: 0; margin: var(--space-xs) 0 0; list-style: none; }
 .way__icons li { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--color-paper); border: 1px solid var(--color-rule); }
 .way__icons img { width: 28px; height: 28px; object-fit: contain; }
-.code { margin: var(--space-xs) 0 0; padding: var(--space-md) var(--space-lg); border-radius: 12px; background: var(--color-code); color: var(--color-code-ink); font: 400 var(--text-sm)/1.7 var(--font-outlier); overflow-x: auto; }
+.code { margin: var(--space-xs) 0 0; padding: var(--space-md) var(--space-lg); border-radius: max(6px, calc(var(--radius-card) - var(--space-md))); background: var(--color-code); color: var(--color-code-ink); font: 400 var(--text-sm)/1.7 var(--font-outlier); overflow-x: auto; }
 .code__prompt { color: var(--color-code-muted); user-select: none; }
-.code ::selection { background: var(--color-gold); color: var(--color-gold-ink); }
+.code ::selection { background: var(--color-coral); color: var(--color-coral-ink); }
 
 /* questions */
 .faq { display: grid; gap: 0; }
@@ -196,11 +224,22 @@ main > .row:first-child { border-top: 0; padding-top: var(--section-gap); }
 .letter__shot { width: 100%; border-radius: var(--radius-card); border: 1px solid var(--color-rule); box-shadow: var(--shadow-card); transition: transform var(--dur-long) var(--ease-out); }
 .letter__try:hover .letter__shot { transform: translateY(-3px); }
 .letter__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.colophon { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-lg) var(--space-xl); border-top: 1px solid var(--color-rule); font-size: var(--text-sm); color: var(--color-muted); }
+.colophon { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-lg) var(--space-xl); font-size: var(--text-sm); color: var(--color-band-ink-2); }
 .colophon ul { display: flex; flex-wrap: wrap; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
-.colophon a { color: var(--color-ink-2); }
-.colophon a:hover { color: var(--color-ink); }
-.colophon a:focus-visible, .letter a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: 4px; }
+.colophon a { color: var(--color-band-ink); text-decoration-color: var(--color-band-rule-2); text-underline-offset: 0.2em; }
+.colophon a:hover { text-decoration-color: currentColor; }
+.letter a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: 4px; }
+.colophon a:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 3px; border-radius: 4px; }
+
+/* ---- night to day and back: the band dawns into the page, and the page turns to night at its foot ------ */
+.dawn, .dusk { position: relative; overflow: clip; }
+.dawn { height: clamp(150px, 16vw, 240px); background: linear-gradient(var(--color-band-2), var(--dawn-1) 26%, var(--dawn-2) 55%, var(--dawn-3) 78%, var(--color-paper)); background: linear-gradient(in oklab, var(--color-band-2), var(--dawn-1) 26%, var(--dawn-2) 55%, var(--dawn-3) 78%, var(--color-paper)); }
+/* the sun under the horizon, below the 3D, where the warm light in the band comes from */
+.dawn::after { content: ""; position: absolute; inset: 18% 4% 4% 44%; background: radial-gradient(closest-side, var(--dawn-glow), transparent); pointer-events: none; }
+.dawn + main > .row:first-child { padding-top: var(--space-3xl); }
+.dusk { height: clamp(120px, 12vw, 190px); background: linear-gradient(var(--color-paper-2), var(--dawn-3) 24%, var(--dawn-2) 50%, var(--dawn-1) 76%, var(--color-band-2)); background: linear-gradient(in oklab, var(--color-paper-2), var(--dawn-3) 24%, var(--dawn-2) 50%, var(--dawn-1) 76%, var(--color-band-2)); }
+.night { background: var(--color-band-2); }
+.night ::selection { background: var(--color-coral); color: var(--color-coral-ink); }
 
 /* the hero's bars grow from an empty floor: with a script and motion, the finished still waits in the wings
    and a still of the empty floor (the scene's first frame) holds the stage until the canvas replaces it with
@@ -238,11 +277,15 @@ main > .row:first-child { border-top: 0; padding-top: var(--section-gap); }
 }
 @media (max-width: 40rem) {
   .nav { gap: var(--space-sm); min-height: 64px; }
-  .nav__by { display: none; }
+  .nav .nav__by { display: none; }
   .nav .btn { padding: 0 var(--space-sm); }
   .hero h1 { font-size: clamp(2.5rem, 11vw, 3.25rem); }
   .stage--hero { aspect-ratio: 1 / 1; }
+  /* the dock holds more lines on a phone: the stage grows taller so the scene stays clear above it */
+  .stage--hero.stage--docked { aspect-ratio: 3 / 4; max-height: 82svh; }
+  .stage__dock { left: var(--space-xs); right: var(--space-xs); bottom: var(--space-xs); padding: var(--space-sm); border-radius: calc(28px - var(--space-xs)); }
   .hero__actions .btn, .hero__actions .cmd { width: 100%; justify-content: space-between; }
+  .ba__scroll[data-more="true"] { -webkit-mask-image: linear-gradient(90deg, var(--color-ink) 78%, transparent); mask-image: linear-gradient(90deg, var(--color-ink) 78%, transparent); }
   .code { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--space-md); }
   .fig__stage { padding: var(--space-2xl) var(--space-2xs) var(--space-2xl); }
   .fig__corners [data-corner="title"], .fig__corners [data-corner="hint"] { display: none; }
@@ -263,4 +306,16 @@ main > .row:first-child { border-top: 0; padding-top: var(--section-gap); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero h1, .hero__lead, .hero__actions, .hero__runs, .hero__visual, .jobs__stage .stage { animation: none; }
+  .btn--coral:hover::after { transition: none; transform: translateX(-115%); }
+}
+/* the light moves only for those who want motion: the band's slow drift, the crown's sheen on the hero's button,
+   and the dawn's sun rising as it scrolls into view */
+@media (prefers-reduced-motion: no-preference) {
+  .band::before { animation: drift 28s var(--ease-in-out) infinite alternate; }
+  .band::after { animation: breathe 11s var(--ease-in-out) infinite alternate; }
+  .band:has(.stage--hero[data-crowned="true"]) .btn--lit::after { animation: sheen 1100ms 500ms var(--ease-in-out) backwards; }
+  @supports (animation-timeline: view()) {
+    @keyframes sunrise { from { transform: translateY(28%); opacity: 0.35; } }
+    .dawn::after { animation: sunrise linear both; animation-timeline: view(); animation-range: entry 0% cover 70%; }
+  }
 }

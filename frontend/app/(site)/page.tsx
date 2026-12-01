@@ -69,7 +69,7 @@ export default function Home() {
               <a href={GITHUB}>GitHub</a>
             </li>
           </ul>
-          <a className="btn btn--gold btn--sm" href="/new/">
+          <a className="btn btn--ghost btn--sm" href="/new/">
             Upload a spreadsheet
           </a>
         </nav>
@@ -79,7 +79,7 @@ export default function Home() {
             <h1>Machine learning without learning machine learning</h1>
             <p className="lead hero__lead">Drop in a spreadsheet and get the best model, in plain English.</p>
             <div className="hero__actions">
-              <a className="btn btn--gold" href="/new/">
+              <a className="btn btn--coral btn--lit" href="/new/">
                 Upload a spreadsheet
                 <Arrow />
               </a>
@@ -87,28 +87,33 @@ export default function Home() {
             </div>
             <p className="hero__runs">Free and open source. The website needs nothing installed.</p>
           </div>
-          <figure className="hero__visual">
+          <div className="hero__visual">
             <SceneStage
               className="stage--hero"
               visual={heroVisual}
               tone="band"
               spin
               grow
+              keyLabels
               far={1.3}
-              still="/img/still-hero.jpg"
-              floor="/img/still-hero-floor.jpg"
+              still="/img/still-hero.webp"
+              floor="/img/still-hero-floor.webp"
               label="plainml's 3D comparison of eight models predicting which customers leave, beside a ninth, shorter bar for a simple guess"
+              dock={
+                <p className="readout readout--band">
+                  <span className="readout__file">churn.csv</span>
+                  <span>
+                    {best ? `${best.label} comes out on top. ` : ""}On customers it never saw it scores {TEST.toFixed(2)} out of
+                    1{baseline != null ? `; a simple guess scores ${baseline.toFixed(2)}.` : "."} Drag to turn it.
+                  </span>
+                </p>
+              }
             />
-            <figcaption className="readout readout--band">
-              <span className="readout__file">churn.csv</span>
-              <span>
-                {best ? `${best.label} comes out on top. ` : ""}On customers it never saw it scores {TEST.toFixed(2)} out of 1
-                {baseline != null ? `; a simple guess scores ${baseline.toFixed(2)}.` : "."} Drag to turn it.
-              </span>
-            </figcaption>
-          </figure>
+          </div>
         </div>
       </header>
+      {/* night turns to day: the navy band dawns into the page's cream, and the footer turns back to night */}
+      <div className="dawn" aria-hidden="true" />
 
       <main>
         <section className="row container" aria-labelledby="ba-h">
@@ -248,7 +253,7 @@ export default function Home() {
           <div className="letter__try">
             <img className="letter__shot" src="/img/app-run.jpg" alt="plainml's results page for churn.csv: the test score, the best model, the baseline and the key findings" width="1280" height="560" loading="lazy" />
             <div className="letter__actions">
-              <a className="btn btn--gold" href="/new/">
+              <a className="btn btn--coral" href="/new/">
                 Upload a spreadsheet
                 <Arrow />
               </a>
@@ -256,34 +261,37 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="colophon container">
-          <ul>
-            <li>
-              <a href="https://github.com/pranay-obla/plainml">Source on GitHub</a>
-            </li>
-            <li>
-              <a href="https://pypi.org/project/plainml/">PyPI</a>
-            </li>
-            <li>
-              <a href="https://plainml-tpua.vercel.app/docs/">Documentation</a>
-            </li>
-            <li>
-              <a href="https://plainml-tpua.vercel.app/docs/commands/">Commands</a>
-            </li>
-            <li>
-              <a href="https://plainml-tpua.vercel.app/docs/python-api/">Python API</a>
-            </li>
-            <li>
-              <a href="https://github.com/pranay-obla/plainml/releases">Releases</a>
-            </li>
-            <li>
-              <a href="/runs/">Your runs</a>
-            </li>
-            <li>
-              <a href="/predict/">Predict with a saved model</a>
-            </li>
-          </ul>
-          <p>MIT licence. Product names and logos belong to their owners.</p>
+        <div className="dusk" aria-hidden="true" />
+        <div className="night">
+          <div className="colophon container">
+            <ul>
+              <li>
+                <a href="https://github.com/pranay-obla/plainml">Source on GitHub</a>
+              </li>
+              <li>
+                <a href="https://pypi.org/project/plainml/">PyPI</a>
+              </li>
+              <li>
+                <a href="https://plainml-tpua.vercel.app/docs/">Documentation</a>
+              </li>
+              <li>
+                <a href="https://plainml-tpua.vercel.app/docs/commands/">Commands</a>
+              </li>
+              <li>
+                <a href="https://plainml-tpua.vercel.app/docs/python-api/">Python API</a>
+              </li>
+              <li>
+                <a href="https://github.com/pranay-obla/plainml/releases">Releases</a>
+              </li>
+              <li>
+                <a href="/runs/">Your runs</a>
+              </li>
+              <li>
+                <a href="/predict/">Predict with a saved model</a>
+              </li>
+            </ul>
+            <p>MIT licence. Product names and logos belong to their owners.</p>
+          </div>
         </div>
       </footer>
     </div>
