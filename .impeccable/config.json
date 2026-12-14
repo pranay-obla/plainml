@@ -1,0 +1,18 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "plainml/web/static/**/*.html",
+          "plainml/web/static/*.html"
+        ],
+        "createdAt": "2026-12-14T02:58:15.015Z",
+        "reason": "User chose the navy, cream and coral palette; cream is the approved page background"
+      }
+    ]
+  }
+}
