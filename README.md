@@ -421,6 +421,9 @@ when a team needs approvals, monitoring and access control.
 
 ## Development
 
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug and what a
+pull request needs.
+
 ```bash
 git clone https://github.com/pranay-obla/plainml && cd plainml
 pip install -e ".[all,dev]"

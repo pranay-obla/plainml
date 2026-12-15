@@ -1,0 +1,50 @@
+# Contributing to plainml
+
+Thanks for taking the time. Bug reports, datasets that trip plainml up, and small fixes are the most
+useful contributions right now.
+
+## Reporting a bug
+
+[Open an issue](https://github.com/pranay-obla/plainml/issues/new). The most helpful reports include:
+
+- the command or code you ran, and the full output (`plainml --debug ...` shows the traceback)
+- `plainml --version`, your Python version and operating system
+- a small dataset that shows the problem, if you can share one. A few made-up rows with the same
+  column types are fine: plainml's problems usually come from the *shape* of the data, not its values.
+
+Please don't paste data you aren't allowed to share.
+
+## Suggesting a change
+
+Open an issue before writing a large change, so we can agree on the approach first. plainml aims to stay easy for people new to machine learning, so new options need a
+sensible default, and new output needs to be plain English.
+
+## Making a change
+
+```bash
+git clone https://github.com/pranay-obla/plainml && cd plainml
+pip install -e ".[all,dev]"
+pre-commit install
+pytest
+```
+
+The website lives in `frontend/` (Node.js 20.9 or newer): `cd frontend && npm ci && npm run build`. The
+README's [Development](README.md#development) section shows where everything lives.
+
+Before opening a pull request:
+
+1. **Add a test.** A bug fix comes with a test that fails without it (`tests/test_regressions.py` collects
+   these). A new feature comes with tests for its main path and its edge cases.
+2. **Run the checks.** `pytest`, `ruff check plainml tests`, `ruff format plainml tests` and `mypy plainml`.
+   If you changed a command's options, run `python docs/generate_commands.py` too.
+3. **Update the docs.** The README, `docs/` and the command help, wherever the behaviour is described.
+   Add a line under the newest heading of `CHANGELOG.md`.
+4. **Keep it focused.** One change per pull request is easier to review and to undo.
+
+Writing style for anything a user reads (messages, reports, docs): short sentences, everyday words, and
+say what to do next. "Column 'age' has 12% missing values; they'll be filled with the median" beats
+"Imputation strategy applied to feature with NaNs".
+
+## License
+
+By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE).
