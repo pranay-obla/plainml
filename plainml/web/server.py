@@ -608,6 +608,8 @@ def build_work(ws: Workspace, task: str, upload: str | None, options: dict[str, 
             "metric": options.get("metric") or None,
             "task": options.get("task") or None,
             "time_budget": parse_duration(options.get("time_budget") or None),
+            "group": options.get("group") or None,
+            "time": options.get("time") or None,
             "out_dir": out,
         }
 

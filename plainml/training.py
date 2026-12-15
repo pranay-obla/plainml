@@ -36,11 +36,9 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.exceptions import ConvergenceWarning, UndefinedMetricWarning
 from sklearn.model_selection import (
-    KFold,
     StratifiedKFold,
     TunedThresholdClassifierCV,
     cross_validate,
-    train_test_split,
 )
 
 from plainml import __version__
@@ -77,6 +75,7 @@ from plainml.profiling import (
     redact_columns,
     render_profile,
     shown_source,
+    split_hints,
 )
 from plainml.registry import (
     ENSEMBLE_KEY,
@@ -103,6 +102,13 @@ from plainml.runs import (
     write_json,
 )
 from plainml.schema import Schema, infer_schema
+from plainml.splitting import (
+    group_labels,
+    split_by_group,
+    split_by_time,
+    split_random,
+    time_values,
+)
 from plainml.tasks import (
     CLASSIFICATION,
     MULTI_REGRESSION,
@@ -162,6 +168,8 @@ class TrainOptions:
     engine: str = "auto"
     private: bool = False
     mlflow: bool = False
+    group: str | None = None
+    time: str | None = None
 
     @classmethod
     def build(cls, **values: Any) -> TrainOptions:
@@ -202,6 +210,12 @@ class TrainOptions:
             raise PlainMLError(f"--threshold must be one of {', '.join(THRESHOLD_MODES)}.")
         if self.n_jobs == 0:
             raise PlainMLError("--n-jobs can't be 0 (use -1 for all cores).")
+        if self.group and self.time:
+            raise PlainMLError(
+                "Use --group or --time, not both.",
+                hint="--time suits rows that build up over time; --group suits rows that come in sets "
+                "(several per customer, patient or store).",
+            )
         resolve_keys(self.models)
         resolve_keys(self.exclude)
 
@@ -258,6 +272,9 @@ class Context:
     started: float
     notes: list[str] = field(default_factory=list)
     skipped: dict[str, str] = field(default_factory=dict)
+    split_method: str = "random"
+    split_by: str | None = None
+    split_description: str = ""
 
     @property
     def task(self) -> str:
@@ -362,12 +379,40 @@ def prepare(data: Any, target: Any, options: TrainOptions) -> Context:
     drop = [find_column(c, df.columns) for c in options.drop]
     keep = [find_column(c, df.columns) for c in options.keep]
     drop = [c for c in drop if c not in targets]
+    group = find_column(options.group, df.columns, "Group column") if options.group else None
+    time_column = find_column(options.time, df.columns, "Time column") if options.time else None
+    for column, flag in ((group, "--group"), (time_column, "--time")):
+        if column in targets:
+            raise PlainMLError(
+                f"'{column}' is the column to predict, so it can't also be used for {flag}."
+            )
+    # the group identifies who a row is about, not something to learn from (unless --keep)
+    if group and group not in keep and group not in drop:
+        drop.append(group)
     task = normalize_task(options.task)
     kept, y, tinfo = prepare_target(df, targets, task)
+    early_notes: list[str] = []
+    times = None
+    if time_column:
+        times = time_values(kept[time_column], time_column)
+        known = times.notna()
+        if not known.all():
+            missing = int((~known).sum())
+            if missing == len(kept):
+                raise PlainMLError(f"'{time_column}' is blank in every row.")
+            early_notes.append(
+                f"Left out {missing:,} row{'s' if missing != 1 else ''} with no '{time_column}': "
+                "they can't be put in time order."
+            )
+            kept, y, times = kept.loc[known], y.loc[known], times.loc[known]
     X = kept.drop(columns=targets)
     schema, infos = infer_schema(X, drop=drop, keep=keep)
+    if group and group in schema.dropped and group not in options.drop:
+        schema.dropped[group] = "used to keep rows together (--group)"
     source = describe_source(data)
     prof = build_profile(df, schema, infos, source, tinfo, y, X)
+    if not (group or time_column):
+        prof.issues.extend(split_hints(infos, len(X)))
     if not schema.features:
         reasons = (
             "; ".join(f"{c}: {why}" for c, why in schema.dropped.items())
@@ -384,7 +429,7 @@ def prepare(data: Any, target: Any, options: TrainOptions) -> Context:
 
     metrics = metrics_for(tinfo.task, y, n_classes=len(tinfo.classes) if tinfo.classes else None)
     metric = resolve_metric(options.metric, tinfo.task, metrics)
-    notes: list[str] = []
+    notes: list[str] = early_notes
 
     if options.log_target:
         if tinfo.task != REGRESSION:
@@ -403,35 +448,31 @@ def prepare(data: Any, target: Any, options: TrainOptions) -> Context:
     elif options.balance in ("weights", "smote"):
         notes.append("--balance only applies to classification; ignored.")
 
-    stratify = y if tinfo.task == CLASSIFICATION else None
-    try:
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=options.test_size, random_state=options.seed, stratify=stratify
+    if group:
+        split = split_by_group(
+            X,
+            y,
+            tinfo.task,
+            group_labels(kept[group]),
+            group,
+            options.cv,
+            options.test_size,
+            options.seed,
         )
-    except ValueError:
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=options.test_size, random_state=options.seed
-        )
-        notes.append("The test split couldn't keep class proportions (too few rows per class).")
+    elif time_column and times is not None:
+        split = split_by_time(X, y, tinfo.task, times, time_column, options.cv, options.test_size)
+    else:
+        split = split_random(X, y, tinfo.task, options.cv, options.test_size, options.seed)
+    X_train, X_test, y_train, y_test = split.X_train, split.X_test, split.y_train, split.y_test
+    cv, folds = split.cv, split.folds
+    notes.extend(split.notes)
 
-    folds = options.cv
     smote_k = 5
-    if tinfo.task == CLASSIFICATION:
-        smallest = int(pd.Series(y_train).value_counts().min())
-        if smallest < folds:
-            folds = max(2, smallest)
-            notes.append(
-                f"Using {folds}-fold cross-validation: the rarest class has only {smallest} training rows."
-            )
-        cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=options.seed)
-        per_fold = int(smallest * (folds - 1) / folds)
-        smote_k = min(5, per_fold - 1)
+    if tinfo.task == CLASSIFICATION and split.rarest_in_fold is not None:
+        smote_k = min(5, split.rarest_in_fold - 1)
         if balance == "smote" and smote_k < 1:
             balance = "weights"
             notes.append("Too few rare-class rows for SMOTE; using class weights instead.")
-    else:
-        folds = min(folds, len(X_train))
-        cv = KFold(n_splits=folds, shuffle=True, random_state=options.seed)
 
     cpus = os.cpu_count() or 1
     size = len(X_train) * max(1, len(schema.features))
@@ -493,6 +534,9 @@ def prepare(data: Any, target: Any, options: TrainOptions) -> Context:
         data_fingerprint=fingerprint(kept),
         started=started,
         notes=notes,
+        split_method=split.method,
+        split_by=split.by,
+        split_description=split.description,
     )
 
 
@@ -1091,7 +1135,11 @@ def finalize(
             "train_rows": len(ctx.X_train),
             "test_rows": len(ctx.X_test),
             "cv_folds": ctx.folds,
-            "stratified": ctx.task == CLASSIFICATION,
+            "stratified": ctx.split_method == "stratified"
+            or (ctx.split_method == "group" and ctx.task == CLASSIFICATION),
+            "method": ctx.split_method,
+            "by": ctx.split_by,
+            "description": ctx.split_description,
         },
         "balance": ctx.balance,
         "threshold": evaluation.get("threshold"),
@@ -1196,6 +1244,8 @@ def render_summary(
         if k in result.holdout_scores
     )
     console.print(f"  On {len(ctx.X_test):,} held-out test rows: {held}")
+    if ctx.split_method in ("group", "time"):
+        console.print(f"  [muted]{esc(ctx.split_description)}[/]", soft_wrap=True)
     console.print(
         f"  [muted]{metric.label}: {esc(metric.describe(ctx.target.display))}[/]", soft_wrap=True
     )

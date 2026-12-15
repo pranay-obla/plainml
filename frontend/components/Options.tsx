@@ -49,6 +49,8 @@ export function defaultsFor(task: string, upload: Upload, info: Info): Options {
         target: pickColumn(upload, ["numeric", "categorical", "text"], suggested) ?? first(["numeric", "categorical", "text"]),
         speed: preset.speed ?? "standard",
         drop: [],
+        group: "",
+        time: "",
       };
     case "forecast":
       return {
@@ -294,6 +296,30 @@ export function OptionsForm({ task, upload, info, options, set }: { task: string
           <Advanced>
             <TextField label="Time limit" hint="Stop starting new models after this long." name="time_budget" value={options.time_budget} placeholder="e.g. 5m or 1h" {...p} />
             <DropColumns upload={upload} options={options} set={set} />
+            <SelectField
+              label="Rows come in sets by"
+              hint="Several rows per customer, patient or store? Test on ones the model hasn't seen."
+              name="group"
+              value={options.group}
+              choices={columnChoices(upload).filter((c) => c.value !== options.target)}
+              blank="No sets (each row stands alone)"
+              set={(name, value) => {
+                set(name, value);
+                if (value) set("time", "");
+              }}
+            />
+            <SelectField
+              label="Test on the latest rows by"
+              hint="For predicting what comes next: train on earlier rows, test on later ones."
+              name="time"
+              value={options.time}
+              choices={columnChoices(upload, ["datetime", "numeric"]).filter((c) => c.value !== options.target)}
+              blank="No (test on random rows)"
+              set={(name, value) => {
+                set(name, value);
+                if (value) set("group", "");
+              }}
+            />
             <Toggle name="calibrate" value={options.calibrate} label="Calibrate probabilities" about="So '70% sure' means right 70% of the time." {...p} />
             <Toggle name="log_target" value={options.log_target} label="Model the log of the target" about="Helps with skewed positive amounts like prices." {...p} />
             <Toggle name="private" value={options.private} label="Private" about={PRIVATE} {...p} />

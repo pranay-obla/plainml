@@ -83,6 +83,10 @@ Options:
   --cv INTEGER RANGE              Cross-validation folds.  [default: 5]  [2<=x<=20]
   --test-size FLOAT RANGE         Share of rows held out for the final test.  [default: 0.2]
                                   [0.05<=x<=0.5]
+  --group COLUMN                  Rows come in sets (several per customer, patient...): keep each
+                                  set together, and test on unseen ones.
+  --time COLUMN                   Rows build up over time: test on the latest ones, as if predicting
+                                  the future.
   --seed INTEGER                  Random seed for reproducible results.  [default: 42]
   --time-budget DURATION          Stop starting new models after this long, e.g. 90s, 5m, 1h.
   --balance [auto|none|weights|smote]
@@ -120,6 +124,8 @@ Options:
     plainml train houses.xlsx -t price --metric mae --quick
     plainml train data.csv -t label --models rf,lightgbm,xgboost --time-budget 10m
     plainml train data.csv -t label --drop customer_id --balance smote
+    plainml train visits.csv -t churned --group customer_id   (several rows per customer)
+    plainml train sales.csv -t revenue --time date            (test on the latest rows)
     plainml train reviews.csv -t is_spam,is_urgent        (multi-label)
     plainml train --config plainml.yaml
 ```

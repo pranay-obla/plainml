@@ -318,6 +318,9 @@ putting the website online:
 
 ## Trust and privacy
 
+- **Honest splits.** A random test set flatters a model when rows come in sets (several per customer) or
+  build up over time. `--group COLUMN` and `--time COLUMN` test on customers, or days, the model never saw,
+  and plainml suggests them when a column looks like it needs one.
 - **Calibration.** The report shows whether "70% sure" really means right 70% of the time (a reliability
   curve, the Brier score and the average gap). `--calibrate` fixes probabilities that are off.
 - **Drift.** A saved model remembers what its training data looked like. `plainml predict` warns when new
@@ -375,6 +378,8 @@ or start your own commented config with `plainml init`.
 1. **Profile.** Each column is classified as number, category, date, free text, ID or constant. IDs and
    constants are set aside, and you get warnings about leaks, imbalance, heavy blanks and tiny datasets.
 2. **Split.** 20% of rows are held out as a final test set that no model sees while models are chosen.
+   With several rows per customer, `--group customer_id` tests on customers no model has seen; for data that
+   builds up over time, `--time date` tests on the latest rows.
 3. **Compare.** Every model runs inside the same pipeline:
    - fill blanks, and flag which cells were blank
    - scale numbers
@@ -474,9 +479,9 @@ Publishing a GitHub release sends the package to PyPI (see
 
 [@pranay-obla](https://github.com/pranay-obla)
 
-plainml grew out of [curdrice](https://github.com/pranay-obla/curdrice-v2), a hackathon project by
+plainml grew out of [curdrice](https://github.com/AlmondBox-3996/curdrice), a hackathon project by
 [@hrishitb](https://www.github.com/Hrishit-B), [@pranayobla](https://www.github.com/pranay-obla),
-[@shriharik](https://www.github.com/RiriSensei) and [@ankitthomas](https://www.github.com/AlmondBox-3996).
+[@shrihari808](https://www.github.com/shrihari808) and [@ankitthomas](https://www.github.com/AlmondBox-3996).
 
 ## Acknowledgements
 

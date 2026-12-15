@@ -170,6 +170,11 @@ def _train_card(info: dict[str, Any], evaluation: dict[str, Any]) -> str:
     performance = [
         f"Scores on {split.get('test_rows', 0):,} rows the model never saw while training "
         f"(then it was retrained on all {best.get('refit_rows', data.get('rows', 0)):,} rows).",
+        *(
+            [split["description"]]
+            if split.get("method") in ("group", "time") and split.get("description")
+            else []
+        ),
         "",
         _table(["Metric", "Score"], [[_METRIC_LABELS.get(k, k), v] for k, v in holdout.items()]),
     ]

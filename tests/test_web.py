@@ -192,3 +192,35 @@ def test_job_log_is_plain_text_even_with_force_color(monkeypatch: pytest.MonkeyP
     assert job.status == "done" and any("hello there" in line for line in job.log)
     assert not any("\x1b[" in line for line in job.log)
     assert console._force_terminal is True  # put back afterwards
+
+
+def test_train_job_with_a_group_split(client: TestClient, tmp_path: Path) -> None:
+    path = tmp_path / "visits.csv"
+    customers = [f"C{i:02d}" for i in range(12) for _ in range(5)]
+    pd.DataFrame(
+        {
+            "customer_id": customers,
+            "spend": [(i * 7) % 23 for i in range(60)],
+            "churned": ["yes", "no"] * 30,
+        }
+    ).to_csv(path, index=False)
+    upload = _upload(client, path)
+    job = _finish(
+        client,
+        client.post(
+            "/api/jobs",
+            json={
+                "task": "train",
+                "upload": upload["id"],
+                "options": {
+                    "target": "churned",
+                    "speed": "quick",
+                    "group": "customer_id",
+                    "time": "",
+                },
+            },
+        ).json(),
+    )
+    assert job["status"] == "done", job["error"]
+    run = client.get(f"/api/runs/{job['result']['run']}/files/run.json").json()
+    assert run["split"]["method"] == "group" and run["split"]["by"] == "customer_id"
