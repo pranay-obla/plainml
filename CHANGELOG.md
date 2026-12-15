@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (December 14, 2026)
 
 - **Fixed: training crashed when CatBoost won with three or more classes.** CatBoost returns its
   predictions as a column rather than a flat list, and the final scoring couldn't store that. CatBoost now
