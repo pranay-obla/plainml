@@ -27,9 +27,10 @@ assert info["version"] == sys.argv[1], f"the API says {info['version']}, expecte
 assert info["samples"], "no example datasets"
 print(f"plainml {info['version']}: API answers, {len(info['samples'])} example datasets")
 PY
-curl -fs http://127.0.0.1:8765/ | grep -q "<title>plainml" || { echo "The page isn't served"; exit 1; }
-for page in new analyze jobs run runs predict; do
-  curl -fs "http://127.0.0.1:8765/$page/" | grep -q "<title>plainml" || { echo "/$page/ isn't served"; exit 1; }
+for page in "" new/ analyze/ jobs/ run/ runs/ predict/; do
+  # read the whole page first: piped into grep -q, curl fails when grep stops reading early
+  html=$(curl -fs "http://127.0.0.1:8765/$page") && grep -q "<title>plainml" <<<"$html" ||
+    { echo "/$page isn't served"; exit 1; }
 done
 curl -fs -o /dev/null http://127.0.0.1:8765/worker.js || { echo "worker.js isn't served"; exit 1; }
 echo "The website works from the wheel."
