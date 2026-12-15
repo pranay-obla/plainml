@@ -80,7 +80,7 @@ class BuildOptions:
 
 
 class LabelEncodedClassifier(ClassifierMixin, BaseEstimator):
-    """Let classifiers that need 0..k-1 labels (XGBoost) accept any labels."""
+    """Any labels in, a flat array out: XGBoost needs 0..k-1 labels, CatBoost predicts a column."""
 
     def __init__(self, estimator: Any = None):
         self.estimator = estimator
@@ -314,7 +314,8 @@ def _catboost(task: str, o: BuildOptions) -> Any:
     if task == CLASSIFICATION:
         if o.class_weight:
             common["auto_class_weights"] = "Balanced"
-        return cb.CatBoostClassifier(**common)
+        # with 3+ classes CatBoost predicts a column, not a flat array; the wrapper flattens it
+        return LabelEncodedClassifier(cb.CatBoostClassifier(**common))
     return cb.CatBoostRegressor(**common)
 
 

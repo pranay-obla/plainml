@@ -171,3 +171,20 @@ def test_mlp_trains_on_text_labels() -> None:
     numeric = TextLabelMLPClassifier(max_iter=200, random_state=0).fit(X, y)  # untouched path
     assert set(numeric.predict(X)) <= {0, 1}
     assert clone(model).get_params()["early_stopping"] is True
+
+
+@pytest.mark.parametrize("numeric_labels", [False, True])
+def test_catboost_can_win_with_three_classes(iris_csv: Path, numeric_labels: bool) -> None:
+    """CatBoost answers with a column when there are 3+ classes, which crashed the final scoring."""
+    pytest.importorskip("catboost")
+    frame = pd.read_csv(iris_csv)
+    if numeric_labels:
+        frame["species"] = frame["species"].map({"setosa": 1, "versicolor": 2, "virginica": 5})
+    result = plainml.train(frame, target="species", models=["catboost"], cv=3, verbose=False)
+    assert result.best_model == "CatBoost"
+    assert result.model.predict(frame.head()).shape == (5,)
+    out = plainml.predict(result.run_dir, frame, proba=True)
+    assert (out["predicted_species"] == frame["species"]).mean() > 0.9
+    assert out["confidence"].between(0, 1).all()
+    explained = plainml.explain(result.run_dir, frame, row=0)
+    assert explained.row_headline.startswith(f"Predicted '{frame['species'][0]}' with")

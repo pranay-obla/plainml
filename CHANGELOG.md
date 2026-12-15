@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed: training crashed when CatBoost won with three or more classes.** CatBoost returns its
+  predictions as a column rather than a flat list, and the final scoring couldn't store that. CatBoost now
+  goes through the same wrapper as XGBoost, which flattens them. Found by the OpenML benchmark, where it
+  failed every split of the `segment` task.
+
 ## 1.1.1 (December 1, 2026)
 
 - **New colours: navy, cream and coral.** The website, the 3D views and the HTML reports move from
