@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **`plainml web` turns away requests from other websites.** Your browser will send requests to the
+  local site for any page you visit; until now the site answered them when no token was set.
+  - Uploads, jobs and sign-ins must come from the site's own pages, so a page on another site can't
+    upload files or start jobs on your machine. Scripts that call the API directly are unaffected.
+  - The site answers only to this machine's own names (`localhost`, `127.0.0.1`, `[::1]`) and the
+    `--host` address, which stops DNS rebinding. `--allow-host NAME` adds a name. With `--host 0.0.0.0`
+    it answers to any name unless names are listed.
+  - Behind an HTTPS proxy, the sign-in cookie is marked `Secure`.
+  - **For code that embeds the site:** `create_app()` answers to this machine's own names by default.
+    Pass `allowed_hosts=[...]`, or `allowed_hosts=None` for any name.
+
 ## 1.1.2 (December 15, 2026)
 
 - **Fixed: training crashed when CatBoost won with three or more classes.** CatBoost returns its

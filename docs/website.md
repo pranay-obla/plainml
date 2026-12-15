@@ -77,6 +77,21 @@ Visitors enter the token once (their browser remembers it for 30 days). Anyone w
 network you trust, or put the site behind HTTPS (for example a reverse proxy). The token can also come from
 the `PLAINML_WEB_TOKEN` environment variable, which keeps it out of your shell history.
 
+### Requests from other websites
+
+Your browser will send requests to `plainml web` for any page you visit, so the site turns away two kinds:
+
+- **Posts from other sites.** Uploads, jobs and sign-ins must come from the site's own pages. A page on
+  another site can't upload files or start jobs on your machine. Scripts and tools that call the API
+  directly (curl, Python) send no `Origin` header and aren't affected.
+- **Unknown addresses.** The site answers only to `localhost`, `127.0.0.1`, `[::1]` and the address given
+  with `--host`. That stops DNS rebinding, where another site points its own name at your machine to read
+  your runs. If you open the site under another name (one in your hosts file, or your machine's network
+  name), add it with `--allow-host NAME`. With `--host 0.0.0.0` the site can't know every name it is
+  reached by, so it answers to any unless you list them with `--allow-host`: use a token there.
+
+Behind an HTTPS proxy, the sign-in cookie is marked `Secure` when the proxy sends `X-Forwarded-Proto: https`.
+
 ## In the browser, with no server
 
 ```bash
@@ -130,5 +145,8 @@ The site is a FastAPI app, so you can mount it inside another one:
 ```python
 from plainml.web.server import create_app
 
-app = create_app("runs", token="change-me")
+app = create_app("runs", token="change-me", allowed_hosts=["plainml.example.com"])
 ```
+
+`allowed_hosts` lists the names the site is reached by (default: this machine's own names only). Pass
+`allowed_hosts=None` to answer to any name, for example when a proxy in front already checks it.
