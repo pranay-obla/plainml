@@ -513,6 +513,7 @@ Usage: plainml web [OPTIONS]
     plainml web
     plainml web --port 9000 --runs-dir projects/churn/runs
     plainml web --host 0.0.0.0 --token change-me      (share on your network)
+    plainml web --host 0.0.0.0 --token change-me --allow-host my-laptop.local
     plainml web --export site                          (static, runs in the browser)
 
 Options:
@@ -523,6 +524,9 @@ Options:
   --token TEXT                   Require this access token to use the site (or set
                                  PLAINML_WEB_TOKEN).
   --max-upload-mb INTEGER RANGE  Largest upload.  [default: 500; x>=1]
+  --allow-host NAME              Also answer requests addressed to this name (e.g. a name in your
+                                 hosts file, or the machine's network name with --host 0.0.0.0).
+                                 Repeat for several.
   --no-browser                   Don't open a browser tab.
   --export DIRECTORY             Instead of starting a server, write a static version that runs
                                  plainml in the visitor's browser (for Vercel, GitHub Pages...).

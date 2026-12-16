@@ -79,7 +79,8 @@ the report before sending it: column names and category names can still be revea
 **Can other people use the website?**
 `plainml web` listens only on your machine. To share it on a network, start it with
 `plainml web --host 0.0.0.0 --token SOMETHING-LONG` and send people the address and token. Anyone with the
-token can upload data and run jobs, so only do this on a network you trust, or behind HTTPS.
+token can upload data and run jobs, so only do this on a network you trust, or behind HTTPS. Pages on other websites can't post to it, whether it's local or shared: see
+[Requests from other websites](website.md#requests-from-other-websites).
 
 **Can I try it without installing anything?**
 Yes: open [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app). plainml runs inside your browser, so your data isn't

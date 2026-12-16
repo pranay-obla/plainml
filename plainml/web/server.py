@@ -22,6 +22,14 @@ The page is plain HTML/CSS/JS in ``static/``; this module is its JSON API:
 
 The same functions also run inside the browser (``plainml.web.browser``) for the static,
 serverless version of the site, so both behave the same.
+
+Requests from other websites are refused, because the user's browser will send them:
+
+- **Host check.** Only requests addressed to this machine by a known name (localhost, the
+  address it listens on, or ``--allow-host`` names) are answered. That stops DNS rebinding,
+  where a page on attacker.example re-points its own name at 127.0.0.1 to read the runs.
+- **Origin check.** Uploads, jobs and sign-ins (every POST) must come from the site's own
+  pages. That stops a page on another site from posting files or starting jobs here.
 """
 
 # No `from __future__ import annotations` here: FastAPI reads the endpoint annotations
@@ -33,9 +41,11 @@ import re
 import secrets
 import shutil
 import uuid
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import numpy as np
 import pandas as pd
@@ -999,12 +1009,88 @@ def media_type(path: Path) -> str | None:
 # --- the app -----------------------------------------------------------------------------------
 
 
+# --- who may call the API ------------------------------------------------------------------
+
+LOOPBACK_NAMES = ("localhost", "127.0.0.1", "::1")
+ALL_INTERFACES = ("0.0.0.0", "::", "")
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+def _host_name(value: str) -> str:
+    """The name part of a Host header or URL netloc: 'localhost:8765' -> 'localhost'."""
+    value = value.strip().lower().rstrip(".")
+    if value.startswith("["):  # [::1]:8765
+        return value[1 : value.find("]")] if "]" in value else value[1:]
+    if value.count(":") == 1:
+        return value.split(":", 1)[0]
+    return value  # a bare name, or a bare IPv6 address
+
+
+def _netloc(value: str) -> str:
+    """A Host header or netloc without its default port, for comparing with an Origin."""
+    value = value.strip().lower()
+    for default in (":80", ":443"):
+        if value.endswith(default):
+            return value[: -len(default)]
+    return value
+
+
+def allowed_hosts_for(host: str, extra: Iterable[str] = ()) -> set[str] | None:
+    """The Host names the server answers to, or None for any (listening on every interface).
+
+    Loopback names always work. A server bound to one address also answers to it. A server
+    bound to every interface can't know the names it is reached by, so it accepts any unless
+    names are given with --allow-host.
+    """
+    names = {_host_name(name) for name in extra if name.strip()}
+    if host.strip() in ALL_INTERFACES and not names:
+        return None
+    return (
+        names | set(LOOPBACK_NAMES) | ({_host_name(host)} - {_host_name(h) for h in ALL_INTERFACES})
+    )
+
+
+def host_allowed(header: str | None, allowed: set[str] | None) -> bool:
+    if allowed is None:
+        return True
+    if not header:
+        return False
+    name = _host_name(header)
+    return name in allowed or name.endswith(".localhost")
+
+
+def is_cross_site(headers: Mapping[str, str]) -> bool:
+    """Whether a request comes from another website's page, as far as the browser tells us.
+
+    Browsers send Sec-Fetch-Site on every request, and Origin on every POST. Programs (curl,
+    Python) send neither, and aren't a cross-site risk. Origin is compared with the Host the
+    request was sent to (or the one a proxy forwarded).
+    """
+    site = (headers.get("sec-fetch-site") or "").lower()
+    if site in ("same-origin", "none"):
+        return False
+    origin = headers.get("origin")
+    if origin is None:
+        return site in ("cross-site", "same-site")
+    if origin.strip().lower() == "null":
+        return True
+    origin_host = _netloc(urlsplit(origin.strip()).netloc)
+    targets = {
+        _netloc(value.split(",")[0])
+        for value in (headers.get("host"), headers.get("x-forwarded-host"))
+        if value
+    }
+    return origin_host not in targets
+
+
 def create_app(
     runs_dir: str | Path = DEFAULT_RUNS_DIR,
     *,
     token: str | None = None,
     max_upload_mb: int = 500,
+    allowed_hosts: Iterable[str] | None = LOOPBACK_NAMES,
 ) -> Any:
+    """The web app. ``allowed_hosts`` are the Host names it answers to (None: any)."""
     missing = [m for m in ("fastapi", "uvicorn", "multipart") if not is_installed(m)]
     if missing:
         raise PlainMLError(
@@ -1023,9 +1109,30 @@ def create_app(
     app.state.runner = runner
     app.state.workspace = ws
 
+    hosts = None if allowed_hosts is None else {_host_name(h) for h in allowed_hosts}
+
     @app.middleware("http")
     async def guard(request: Request, call_next: Any) -> Any:
         path = request.url.path
+        if not host_allowed(request.headers.get("host"), hosts):
+            return JSONResponse(
+                {
+                    "detail": {
+                        "message": "This address isn't one the plainml site answers to.",
+                        "hint": "Open it at http://localhost, or start plainml web with --allow-host NAME.",
+                    }
+                },
+                status_code=400,
+            )
+        if (
+            path.startswith("/api/")
+            and request.method not in SAFE_METHODS
+            and is_cross_site(request.headers)
+        ):
+            return JSONResponse(
+                {"detail": {"message": "Requests from other websites aren't allowed."}},
+                status_code=403,
+            )
         open_paths = ("/api/info", "/api/login")
         if token and path.startswith("/api/") and path not in open_paths:
             sent = request.cookies.get(COOKIE, "")
@@ -1049,12 +1156,16 @@ def create_app(
         )
 
     @app.post("/api/login")
-    def login(payload: dict[str, Any]) -> JSONResponse:
+    def login(payload: dict[str, Any], request: Request) -> JSONResponse:
         sent = str(payload.get("token", ""))
         if not token or not secrets.compare_digest(sent.encode(), token.encode()):
             raise HTTPException(401, {"message": "That token isn't right."})
+        forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        secure = request.url.scheme == "https" or forwarded == "https"
         response = JSONResponse({"ok": True})
-        response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=30 * 86400)
+        response.set_cookie(
+            COOKIE, token, httponly=True, samesite="strict", secure=secure, max_age=30 * 86400
+        )
         return response
 
     @app.post("/api/uploads")
@@ -1190,18 +1301,25 @@ def run_web(
     token: str | None = None,
     max_upload_mb: int = 500,
     open_browser: bool = True,
+    allow_hosts: Iterable[str] = (),
 ) -> None:
     uvicorn = require("uvicorn", "The web app")
-    app = create_app(runs_dir, token=token, max_upload_mb=max_upload_mb)
+    allowed = allowed_hosts_for(host, allow_hosts)
+    app = create_app(runs_dir, token=token, max_upload_mb=max_upload_mb, allowed_hosts=allowed)
     shown = "localhost" if host in ("127.0.0.1", "0.0.0.0") else host
     url = f"http://{shown}:{port}"
     info(f"plainml web is running at {url}  (Ctrl-C to stop)")
     note(f"Runs are saved in {esc(app.state.workspace.runs)}")
     protected = bool(token or os.environ.get("PLAINML_WEB_TOKEN"))
-    if host == "0.0.0.0" and not protected:
+    if host.strip() in ALL_INTERFACES and not protected:
         note(
             "Listening on all network interfaces with no token: anyone who can reach this "
             "machine can upload data and run jobs. Add --token (or set PLAINML_WEB_TOKEN)."
+        )
+    if allowed is None:
+        note(
+            "Answering requests addressed to any name. To accept only your machine's own names, "
+            "add them with --allow-host NAME."
         )
     if open_browser:
         import threading

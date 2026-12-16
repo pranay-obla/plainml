@@ -1263,6 +1263,14 @@ def export(model: str, fmt: str, output: str | None, runs_dir: str) -> None:
     show_default=True,
     help="Largest upload.",
 )
+@click.option(
+    "--allow-host",
+    "allow_hosts",
+    multiple=True,
+    metavar="NAME",
+    help="Also answer requests addressed to this name (e.g. a name in your hosts file, or the "
+    "machine's network name with --host 0.0.0.0). Repeat for several.",
+)
 @click.option("--no-browser", is_flag=True, help="Don't open a browser tab.")
 @click.option(
     "--export",
@@ -1277,6 +1285,7 @@ def web(
     runs_dir: str,
     token: str | None,
     max_upload_mb: int,
+    allow_hosts: tuple[str, ...],
     no_browser: bool,
     export_dir: str | None,
 ) -> None:
@@ -1291,6 +1300,7 @@ def web(
       plainml web
       plainml web --port 9000 --runs-dir projects/churn/runs
       plainml web --host 0.0.0.0 --token change-me      (share on your network)
+      plainml web --host 0.0.0.0 --token change-me --allow-host my-laptop.local
       plainml web --export site                          (static, runs in the browser)
     """
     if export_dir:
@@ -1315,6 +1325,7 @@ def web(
         token=token,
         max_upload_mb=max_upload_mb,
         open_browser=not no_browser,
+        allow_hosts=[h for item in allow_hosts for h in item.split(",") if h.strip()],
     )
 
 

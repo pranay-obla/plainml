@@ -18,12 +18,20 @@ try:
 except RuntimeError as exc:  # Starlette 1.10+ wants httpx2 for its test client
     pytest.skip(str(exc), allow_module_level=True)
 
-from plainml.web.server import STATIC, create_app
+from plainml.web.server import (
+    STATIC,
+    allowed_hosts_for,
+    create_app,
+    host_allowed,
+    is_cross_site,
+)
+
+LOCAL = "http://localhost:8765"  # the app only answers to this machine's own names
 
 
 @pytest.fixture()
 def client(tmp_path: Path) -> TestClient:
-    return TestClient(create_app(tmp_path / "runs"))
+    return TestClient(create_app(tmp_path / "runs"), base_url=LOCAL)
 
 
 def _upload(client: TestClient, path: Path) -> dict[str, Any]:
@@ -174,7 +182,7 @@ def test_failed_job_reports_the_error(client: TestClient, tmp_path: Path) -> Non
 
 
 def test_token(tmp_path: Path) -> None:
-    client = TestClient(create_app(tmp_path / "runs", token="s3cret"))
+    client = TestClient(create_app(tmp_path / "runs", token="s3cret"), base_url=LOCAL)
     assert client.get("/api/info").json()["signed_in"] is False
     assert client.get("/api/runs").status_code == 401
     assert client.post("/api/login", json={"token": "nope"}).status_code == 401
@@ -192,3 +200,101 @@ def test_job_log_is_plain_text_even_with_force_color(monkeypatch: pytest.MonkeyP
     assert job.status == "done" and any("hello there" in line for line in job.log)
     assert not any("\x1b[" in line for line in job.log)
     assert console._force_terminal is True  # put back afterwards
+
+
+# --- requests from other websites ---------------------------------------------------------
+
+EVIL = {"origin": "https://evil.example", "sec-fetch-site": "cross-site"}
+
+
+def test_other_websites_cant_post(client: TestClient, messy_csv: Path, tmp_path: Path) -> None:
+    """A page on another site can make the browser post here; those requests are refused."""
+    with messy_csv.open("rb") as handle:
+        sent = client.post(
+            "/api/uploads", files={"file": ("x.csv", handle, "text/csv")}, headers=EVIL
+        )
+    assert sent.status_code == 403
+    assert "other websites" in sent.json()["detail"]["message"]
+    assert not any((tmp_path / "runs" / ".web" / "uploads").iterdir())  # nothing was written
+    assert client.post("/api/samples/churn", headers=EVIL).status_code == 403
+    no_fetch_metadata = {"origin": "http://evil.example:8765"}  # an older browser
+    assert client.post("/api/samples/churn", headers=no_fetch_metadata).status_code == 403
+    assert client.post("/api/samples/churn", headers={"origin": "null"}).status_code == 403
+    # reading is still fine: the browser won't show another site what comes back
+    assert client.get("/api/runs", headers=EVIL).status_code == 200
+
+    # the site's own pages, and programs that send no Origin, still work
+    own = {"origin": LOCAL, "sec-fetch-site": "same-origin"}
+    assert client.post("/api/samples/churn", headers=own).status_code == 200
+    assert client.post("/api/samples/churn", headers={"origin": LOCAL}).status_code == 200
+    assert client.post("/api/samples/churn").status_code == 200
+
+
+def test_only_known_host_names_are_answered(client: TestClient) -> None:
+    """DNS rebinding: a page on evil.example re-points its name at 127.0.0.1 to read the runs."""
+    rebound = client.get("/api/runs", headers={"host": "evil.example:8765"})
+    assert rebound.status_code == 400 and "--allow-host" in rebound.json()["detail"]["hint"]
+    assert client.get("/", headers={"host": "evil.example:8765"}).status_code == 400
+    for host in ("localhost:8765", "127.0.0.1:8765", "[::1]:8765", "app.localhost:3000"):
+        assert client.get("/api/info", headers={"host": host}).status_code == 200, host
+
+
+def test_any_host_when_listening_everywhere(tmp_path: Path) -> None:
+    client = TestClient(
+        create_app(tmp_path / "runs", allowed_hosts=None), base_url="http://my-box:8765"
+    )
+    assert client.get("/api/info").status_code == 200
+    # other websites still can't post
+    assert client.post("/api/samples/churn", headers=EVIL).status_code == 403
+
+
+def test_sign_in_cookie_is_secure_over_https(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "runs", token="s3cret"), base_url=LOCAL)
+    plain = client.post("/api/login", json={"token": "s3cret"})
+    assert "secure" not in plain.headers["set-cookie"].lower()
+    proxied = client.post(
+        "/api/login", json={"token": "s3cret"}, headers={"x-forwarded-proto": "https"}
+    )
+    assert "secure" in proxied.headers["set-cookie"].lower()
+    assert client.post("/api/login", json={"token": "s3cret"}, headers=EVIL).status_code == 403
+
+
+def test_allowed_hosts_for() -> None:
+    assert allowed_hosts_for("127.0.0.1") == {"localhost", "127.0.0.1", "::1"}
+    assert allowed_hosts_for("192.168.1.5") == {"localhost", "127.0.0.1", "::1", "192.168.1.5"}
+    assert allowed_hosts_for("0.0.0.0") is None
+    assert allowed_hosts_for("0.0.0.0", ["My-Box.local:8765"]) == {
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "my-box.local",
+    }
+    assert host_allowed("LOCALHOST:8765", allowed_hosts_for("127.0.0.1"))
+    assert not host_allowed(None, allowed_hosts_for("127.0.0.1"))
+    assert host_allowed("anything", None)
+
+
+@pytest.mark.parametrize(
+    ("headers", "cross"),
+    [
+        ({}, False),  # curl, Python
+        ({"sec-fetch-site": "same-origin", "origin": "https://evil.example"}, False),
+        ({"sec-fetch-site": "none"}, False),  # typed into the address bar
+        ({"sec-fetch-site": "cross-site"}, True),
+        ({"sec-fetch-site": "same-site", "origin": "http://other.localhost"}, True),
+        ({"origin": "http://localhost:8765", "host": "localhost:8765"}, False),
+        ({"origin": "https://plainml.example", "host": "plainml.example:443"}, False),
+        (
+            {
+                "origin": "https://space.hf.space",
+                "host": "10.0.0.3:7860",
+                "x-forwarded-host": "space.hf.space",
+            },
+            False,
+        ),
+        ({"origin": "http://localhost:3000", "host": "localhost:8765"}, True),
+        ({"origin": "null", "host": "localhost:8765"}, True),
+    ],
+)
+def test_is_cross_site(headers: dict[str, str], cross: bool) -> None:
+    assert is_cross_site(headers) is cross
