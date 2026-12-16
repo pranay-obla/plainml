@@ -1,17 +1,7 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 (December 15, 2026)
 
-- **`plainml web` turns away requests from other websites.** Your browser will send requests to the
-  local site for any page you visit; until now the site answered them when no token was set.
-  - Uploads, jobs and sign-ins must come from the site's own pages, so a page on another site can't
-    upload files or start jobs on your machine. Scripts that call the API directly are unaffected.
-  - The site answers only to this machine's own names (`localhost`, `127.0.0.1`, `[::1]`) and the
-    `--host` address, which stops DNS rebinding. `--allow-host NAME` adds a name. With `--host 0.0.0.0`
-    it answers to any name unless names are listed.
-  - Behind an HTTPS proxy, the sign-in cookie is marked `Secure`.
-  - **For code that embeds the site:** `create_app()` answers to this machine's own names by default.
-    Pass `allowed_hosts=[...]`, or `allowed_hosts=None` for any name.
 - **Honest scores when rows belong together.** Two new `plainml train` options, also in config files, the
   Python API and the website's advanced settings:
   - `--group COLUMN` for several rows per customer, patient or store: each one's rows stay on one side, in
@@ -22,9 +12,16 @@
   - The data check suggests them when a column looks like a repeating ID or holds dates, and the report,
     model card and `run.json` (`split.method`, `split.by`) say how the rows were split. `plainml tune`
     keeps the split of the run it tunes.
-
-## 1.1.2 (December 15, 2026)
-
+- **`plainml web` turns away requests from other websites.** Your browser will send requests to the
+  local site for any page you visit; until now the site answered them when no token was set.
+  - Uploads, jobs and sign-ins must come from the site's own pages, so a page on another site can't
+    upload files or start jobs on your machine. Scripts that call the API directly are unaffected.
+  - The site answers only to this machine's own names (`localhost`, `127.0.0.1`, `[::1]`) and the
+    `--host` address, which stops DNS rebinding. `--allow-host NAME` adds a name. With `--host 0.0.0.0`
+    it answers to any name unless names are listed.
+  - Behind an HTTPS proxy, the sign-in cookie is marked `Secure`.
+  - **For code that embeds the site:** `create_app()` answers to this machine's own names by default.
+    Pass `allowed_hosts=[...]`, or `allowed_hosts=None` for any name.
 - **Fixed: training crashed when CatBoost won with three or more classes.** CatBoost returns its
   predictions as a column rather than a flat list, and the final scoring couldn't store that. CatBoost now
   goes through the same wrapper as XGBoost, which flattens them. Found by the OpenML benchmark, where it
