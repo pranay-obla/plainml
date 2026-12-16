@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- **A weighted ensemble replaces the average of the top three.** Every model's predictions on the rows it
+  didn't train on are kept, and the best models (up to ten) are mixed one at a time, always adding the one
+  that helps most: greedy ensemble selection, as AutoGluon does it. The leaderboard shows each model's
+  share. The mix is scored from the kept predictions, so it costs almost no extra training time.
+- **TabPFN**, with the new `tabpfn` extra: a network pretrained on millions of made-up tables, often the
+  most accurate model on small ones. plainml uses TabPFN-2, whose weights need no account. It runs on up to
+  10,000 rows and 10 classes, and needs a GPU above 1,000 rows. Built with PriorLabs-TabPFN.
+- **Fixed: a segmentation fault on macOS** when PyTorch ran before LightGBM or XGBoost in the same process,
+  which could happen on the website after a run with the PyTorch network. Each brings its own OpenMP;
+  plainml now runs the boosters' once first, after which any order is safe.
+- **Fixed: large tables could fill the computer's memory and freeze it.** Above 20,000 rows, plainml now
+  estimates what each model needs. It trains fewer folds at once when memory is short, and skips a random
+  forest that can't fit, saying how much it would need. It uses up to half the computer's memory; set
+  `PLAINML_MEMORY_GB` to change that. Found by the benchmark, on 416,188 rows with 355 classes.
+- **Fixed: `--time-budget` could be overrun by minutes on large tables.** An ensemble was retrained on a
+  single core; it now uses them all. The budget also leaves time for retraining, explaining and saving.
+- Feature importance stays quick for slow models: it uses fewer rows and repeats when one prediction takes
+  seconds.
+- A benchmark against AutoGluon, CatBoost and LightGBM on 38 OpenML tasks, with the code to rerun it in
+  `benchmarks/` and the results, losses included, in `docs/benchmark.md`.
+- CONTRIBUTING.md, issue and pull request templates, and a security policy.
+
 ## 1.1.2 (December 15, 2026)
 
 - **Honest scores when rows belong together.** Two new `plainml train` options, also in config files, the

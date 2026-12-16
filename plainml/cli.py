@@ -281,7 +281,7 @@ Examples:
 @click.option(
     "--ensemble/--no-ensemble",
     default=None,
-    help="Also try averaging the top 3 models.  [default: on]",
+    help="Also try a weighted mix of the best models.  [default: on]",
 )
 @click.option(
     "--refit/--no-refit",

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from sklearn.base import BaseEstimator, ClassifierMixin, clone
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin, clone
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis, QuadraticDiscriminantAnalysis
@@ -63,7 +63,13 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.svm import SVC, SVR, LinearSVC, LinearSVR
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-from plainml.errors import PlainMLError, did_you_mean, install_hint, is_installed
+from plainml.errors import (
+    PlainMLError,
+    did_you_mean,
+    install_hint,
+    is_installed,
+    warm_up_openmp,
+)
 from plainml.tasks import CLASSIFICATION, MULTI_REGRESSION, MULTILABEL, REGRESSION
 
 # A search-space entry: ("int", low, high, log), ("float", low, high, log) or ("cat", [choices]).
@@ -118,6 +124,7 @@ class ModelSpec:
     cost: float = 1.0  # how training time grows with rows: 1 = linear, 2 = quadratic...
     tier: str = "default"  # "default": every run; "extra": only with --thorough or --models
     condition: Callable[[Any], str | None] | None = None  # returns a reason to skip, given y
+    limits: Callable[[Any, str], str | None] | None = None  # the same, given y and the task
 
     @property
     def tasks(self) -> tuple[str, ...]:
@@ -132,9 +139,13 @@ class ModelSpec:
     def available(self) -> bool:
         return self.requires is None or is_installed(self.requires)
 
-    def unsuitable(self, y: Any) -> str | None:
+    def unsuitable(self, y: Any, task: str = CLASSIFICATION) -> str | None:
         """Why this model can't be used for this target (None if it can)."""
-        return self.condition(y) if self.condition is not None and y is not None else None
+        if y is None:
+            return None
+        if self.condition is not None and (reason := self.condition(y)):
+            return reason
+        return self.limits(y, base_task(task)) if self.limits is not None else None
 
     def name(self, task: str) -> str:
         return self.names[base_task(task)]
@@ -262,6 +273,80 @@ class TextLabelMLPClassifier(MLPClassifier):
         if encoder is None:
             return predicted
         return encoder.inverse_transform(np.asarray(predicted, dtype=int))
+
+
+TABPFN_MAX_ROWS = 10_000  # TabPFN-2's pretraining limits
+TABPFN_MAX_CLASSES = 10
+TABPFN_CPU_ROWS = 1_000  # without a GPU, TabPFN refuses more (it would take minutes per prediction)
+
+
+def _has_gpu() -> bool:
+    try:
+        import torch
+
+        return bool(torch.cuda.is_available() or torch.backends.mps.is_available())
+    except Exception:
+        return False
+
+
+def _tabpfn_unsuitable(y: Any, task: str) -> str | None:
+    if task == CLASSIFICATION:
+        classes = len(np.unique(np.asarray(y).astype(str)))
+        if classes > TABPFN_MAX_CLASSES:
+            return f"TabPFN handles up to {TABPFN_MAX_CLASSES} classes, not {classes}"
+    if len(y) > TABPFN_CPU_ROWS and not _has_gpu():
+        return f"TabPFN needs a GPU above {TABPFN_CPU_ROWS:,} rows"
+    return None
+
+
+def _torch() -> Any:
+    from plainml.deep import _torch as safe_torch
+
+    return safe_torch()
+
+
+class _TorchModel(BaseEstimator):
+    """Runs a PyTorch-based estimator (TabPFN) safely next to LightGBM, in whatever process fits it."""
+
+    def __init__(self, estimator: Any = None):
+        self.estimator = estimator
+
+    def fit(self, X: Any, y: Any) -> Any:
+        _torch()
+        self.estimator_ = clone(self.estimator).fit(X, y)
+        if hasattr(self.estimator_, "classes_"):
+            self.classes_ = self.estimator_.classes_
+        return self
+
+    def predict(self, X: Any) -> np.ndarray:
+        _torch()
+        return np.asarray(self.estimator_.predict(X)).ravel()
+
+
+class TorchClassifier(ClassifierMixin, _TorchModel):
+    def predict_proba(self, X: Any) -> np.ndarray:
+        _torch()
+        return np.asarray(self.estimator_.predict_proba(X))
+
+
+class TorchRegressor(RegressorMixin, _TorchModel):
+    pass
+
+
+def _tabpfn(task: str, o: BuildOptions) -> Any:
+    warm_up_openmp()
+    try:
+        from tabpfn import TabPFNClassifier, TabPFNRegressor
+        from tabpfn.constants import ModelVersion
+    except ImportError as exc:  # e.g. a scikit-learn newer than this TabPFN supports
+        raise PlainMLError(f"TabPFN is installed but won't load: {exc}") from exc
+    cls = TabPFNClassifier if task == CLASSIFICATION else TabPFNRegressor
+    # TabPFN-2: its weights are Apache 2.0 (plus attribution) and need no account to download.
+    # fit_with_cache makes repeated predictions (importance, explanations) about 5x faster.
+    model = cls.create_default_for_version(
+        ModelVersion.V2, device="auto", fit_mode="fit_with_cache", random_state=o.seed
+    )
+    return TorchClassifier(model) if task == CLASSIFICATION else TorchRegressor(model)
 
 
 def _mlp(task: str, o: BuildOptions) -> Any:
@@ -768,6 +853,17 @@ MODELS: list[ModelSpec] = [
         native_multioutput=True,
     ),
     ModelSpec(
+        "tabpfn",
+        {C: "TabPFN", R: "TabPFN"},
+        _tabpfn,
+        "A network pretrained on millions of made-up tables (TabPFN-2, Built with "
+        "PriorLabs-TabPFN). Often the most accurate on small tables; slow without a GPU.",
+        requires="tabpfn",
+        max_rows=TABPFN_MAX_ROWS,
+        limits=_tabpfn_unsuitable,
+        cost=1.5,
+    ),
+    ModelSpec(
         "torch",
         {C: "PyTorch Neural Network", R: "PyTorch Neural Network"},
         _torch_mlp,
@@ -877,7 +973,7 @@ def select_models(
             if include_keys or spec.tier == "default" or thorough:
                 skipped[spec.key] = f"needs '{spec.requires}' ({install_hint(spec.requires or '')})"
             continue
-        reason = spec.unsuitable(y)
+        reason = spec.unsuitable(y, task)
         if reason:
             if include_keys or spec.tier == "default" or thorough:
                 skipped[spec.key] = reason
@@ -909,11 +1005,13 @@ def build_stacking(task: str, members: list[tuple[str, Any]]) -> Any:
     )
 
 
-def build_ensemble(task: str, members: list[tuple[str, Any]]) -> Any:
-    """Average the predictions of several fitted-pipeline templates."""
+def build_ensemble(
+    task: str, members: list[tuple[str, Any]], weights: list[float] | None = None
+) -> Any:
+    """A weighted average of several pipeline templates' predictions (probabilities, for classes)."""
     if task == CLASSIFICATION:
-        return VotingClassifier(estimators=members, voting="soft")
-    return VotingRegressor(estimators=members)
+        return VotingClassifier(estimators=members, voting="soft", weights=weights)
+    return VotingRegressor(estimators=members, weights=weights)
 
 
 def estimator_param_prefix(model_step: Any) -> str:

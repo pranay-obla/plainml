@@ -22,6 +22,7 @@ nav:
   - Commands: commands.md
   - Python API: python-api.md
   - How it works: how-it-works.md
+  - Benchmark: benchmark.md
   - Hosting: hosting.md
   - FAQ: faq.md
 markdown_extensions:

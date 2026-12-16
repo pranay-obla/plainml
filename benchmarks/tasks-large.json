@@ -1,0 +1,218 @@
+[
+ {
+  "task": 359949,
+  "name": "house_sales",
+  "kind": "regression",
+  "rows": 21613,
+  "columns": 22,
+  "classes": 0
+ },
+ {
+  "task": 359952,
+  "name": "house_16H",
+  "kind": "regression",
+  "rows": 22784,
+  "columns": 17,
+  "classes": 0
+ },
+ {
+  "task": 359979,
+  "name": "Amazon_employee_access",
+  "kind": "classification",
+  "rows": 32769,
+  "columns": 10,
+  "classes": 2
+ },
+ {
+  "task": 359941,
+  "name": "OnlineNewsPopularity",
+  "kind": "regression",
+  "rows": 39644,
+  "columns": 60,
+  "classes": 0
+ },
+ {
+  "task": 359992,
+  "name": "Click_prediction_small",
+  "kind": "classification",
+  "rows": 39948,
+  "columns": 12,
+  "classes": 2
+ },
+ {
+  "task": 359981,
+  "name": "jungle_chess_2pcs_raw_endgame_complete",
+  "kind": "classification",
+  "rows": 44819,
+  "columns": 7,
+  "classes": 3
+ },
+ {
+  "task": 359982,
+  "name": "bank-marketing",
+  "kind": "classification",
+  "rows": 45211,
+  "columns": 17,
+  "classes": 2
+ },
+ {
+  "task": 359983,
+  "name": "adult",
+  "kind": "classification",
+  "rows": 48842,
+  "columns": 15,
+  "classes": 2
+ },
+ {
+  "task": 359993,
+  "name": "okcupid-stem",
+  "kind": "classification",
+  "rows": 50789,
+  "columns": 20,
+  "classes": 3
+ },
+ {
+  "task": 233211,
+  "name": "diamonds",
+  "kind": "regression",
+  "rows": 53940,
+  "columns": 10,
+  "classes": 0
+ },
+ {
+  "task": 359987,
+  "name": "shuttle",
+  "kind": "classification",
+  "rows": 58000,
+  "columns": 10,
+  "classes": 7
+ },
+ {
+  "task": 359984,
+  "name": "helena",
+  "kind": "classification",
+  "rows": 65196,
+  "columns": 28,
+  "classes": 100
+ },
+ {
+  "task": 359977,
+  "name": "connect-4",
+  "kind": "classification",
+  "rows": 67557,
+  "columns": 43,
+  "classes": 3
+ },
+ {
+  "task": 359991,
+  "name": "kick",
+  "kind": "classification",
+  "rows": 72983,
+  "columns": 33,
+  "classes": 2
+ },
+ {
+  "task": 211979,
+  "name": "jannis",
+  "kind": "classification",
+  "rows": 83733,
+  "columns": 55,
+  "classes": 4
+ },
+ {
+  "task": 167120,
+  "name": "numerai28.6",
+  "kind": "classification",
+  "rows": 96320,
+  "columns": 22,
+  "classes": 2
+ },
+ {
+  "task": 211986,
+  "name": "Diabetes130US",
+  "kind": "classification",
+  "rows": 101766,
+  "columns": 50,
+  "classes": 3
+ },
+ {
+  "task": 359990,
+  "name": "MiniBooNE",
+  "kind": "classification",
+  "rows": 130064,
+  "columns": 51,
+  "classes": 2
+ },
+ {
+  "task": 359937,
+  "name": "black_friday",
+  "kind": "regression",
+  "rows": 166821,
+  "columns": 10,
+  "classes": 0
+ },
+ {
+  "task": 189355,
+  "name": "dionis",
+  "kind": "classification",
+  "rows": 416188,
+  "columns": 61,
+  "classes": 355
+ },
+ {
+  "task": 189356,
+  "name": "albert",
+  "kind": "classification",
+  "rows": 425240,
+  "columns": 79,
+  "classes": 2
+ },
+ {
+  "task": 189354,
+  "name": "airlines",
+  "kind": "classification",
+  "rows": 539383,
+  "columns": 8,
+  "classes": 2
+ },
+ {
+  "task": 7593,
+  "name": "covertype",
+  "kind": "classification",
+  "rows": 581012,
+  "columns": 55,
+  "classes": 7
+ },
+ {
+  "task": 359943,
+  "name": "nyc-taxi-green-dec-2016",
+  "kind": "regression",
+  "rows": 581835,
+  "columns": 19,
+  "classes": 0
+ },
+ {
+  "task": 233213,
+  "name": "Buzzinsocialmedia_Twitter",
+  "kind": "regression",
+  "rows": 583250,
+  "columns": 78,
+  "classes": 0
+ },
+ {
+  "task": 360113,
+  "name": "porto-seguro",
+  "kind": "classification",
+  "rows": 595212,
+  "columns": 58,
+  "classes": 2
+ },
+ {
+  "task": 360114,
+  "name": "Higgs",
+  "kind": "classification",
+  "rows": 1000000,
+  "columns": 29,
+  "classes": 2
+ }
+]

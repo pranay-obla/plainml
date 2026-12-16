@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/pranay-obla/plainml/tree/main/docs
+    about: How plainml works, every command, and answers to common questions.

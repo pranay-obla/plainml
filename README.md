@@ -76,6 +76,7 @@ Python 3.10 or newer. Optional extras add more:
 | `formats` / `fast` | Parquet and databases / faster loading of big files (polars) |
 | `all` | Everything above |
 | `torch` | A PyTorch neural network (not in `all`, since it's large) |
+| `tabpfn` | TabPFN, a pretrained model for small tables (not in `all`, since it brings in PyTorch) |
 | `mlflow` | Logging runs to MLflow, and MLflow model export (not in `all`) |
 | `cluster` | K-Medoids clustering (not in `all`: no prebuilt wheels for recent Pythons) |
 
@@ -156,11 +157,11 @@ for free on Vercel, GitHub Pages or a Hugging Face Static Space. See the
 
 | Tier | Classification | Regression |
 |---|---|---|
-| **Every run** | Logistic regression, ridge, KNN, naive Bayes, SVM, decision tree, random forest, extra trees, gradient boosting, histogram gradient boosting, MLP, LDA, XGBoost†, LightGBM†, CatBoost† | Linear, ridge, lasso, elastic net, KNN, SVM, decision tree, random forest, extra trees, gradient boosting, histogram gradient boosting, MLP, Bayesian ridge, Huber, XGBoost†, LightGBM†, CatBoost† |
+| **Every run** | Logistic regression, ridge, KNN, naive Bayes, SVM, decision tree, random forest, extra trees, gradient boosting, histogram gradient boosting, MLP, LDA, XGBoost†, LightGBM†, CatBoost†, TabPFN§ | Linear, ridge, lasso, elastic net, KNN, SVM, decision tree, random forest, extra trees, gradient boosting, histogram gradient boosting, MLP, Bayesian ridge, Huber, XGBoost†, LightGBM†, CatBoost†, TabPFN§ |
 | **With `--thorough`** | QDA, AdaBoost, bagging, SGD, linear SVM, Gaussian process, PyTorch network‡ | AdaBoost, bagging, SGD, linear SVM, Gaussian process, Theil-Sen, RANSAC, Poisson, Gamma, Tweedie, kernel ridge, PLS, PyTorch network‡ |
-| **Ensembles** | The top 3 averaged (every run); stacked (with `--thorough`) | Same |
+| **Ensembles** | A weighted mix of the best models (every run); the top 3 stacked (with `--thorough`) | Same |
 
-† with the `boost` extra. ‡ with the `torch` extra.
+† with the `boost` extra. ‡ with the `torch` extra. § with the `tabpfn` extra, on up to 10,000 rows.
 
 - Every model is compared with a do-nothing **baseline** (the most common class, or the average).
 - `--quick` runs only the fast models; `--models rf,lightgbm` or `--exclude svm` choose exactly.
@@ -180,6 +181,17 @@ for free on Vercel, GitHub Pages or a Hugging Face Static Space. See the
 
 On spreadsheet-style data, gradient boosting usually wins; the network earns its place mostly inside
 ensembles.
+
+**TabPFN** (`pip install "plainml[tabpfn]"`) is a network that was pretrained on millions of made-up
+tables. It doesn't train on your data in the usual way: it reads your training rows and predicts from them
+in one pass, and on small tables it is often the most accurate model there is.
+- plainml uses TabPFN-2, whose weights are free to use (Apache 2.0, with attribution) and download without
+  an account. Newer TabPFN versions need a Prior Labs account and are for non-commercial use.
+- It runs on up to 10,000 rows and 10 classes. It needs a GPU (NVIDIA, or Apple silicon) above 1,000
+  rows; without one, it's skipped with the reason shown.
+- The weights (about 70 MB) download on first use, and a saved model is about 35 MB.
+
+Built with PriorLabs-TabPFN.
 
 ## Reports and model cards
 
@@ -404,11 +416,14 @@ plainml isn't the only way to get a model without writing much code. It's built 
 **understand** a result and trust it, not squeeze out the last 0.5% of accuracy. It's free, runs on your
 machine, needs no account, and says what it found in plain English.
 
+How close does it get? [The benchmark](https://github.com/pranay-obla/plainml/blob/main/docs/benchmark.md)
+runs it against AutoGluon, CatBoost and LightGBM on 38 public datasets, and says where it loses.
+
 | | Use it from | Runs where | Main strength | Where plainml differs |
 |---|---|---|---|---|
 | **plainml** | Command line, guided mode, website, Python | Your machine | Explained, honest results for the whole workflow | |
 | [PyCaret](https://github.com/pycaret/pycaret) | Python / notebooks | Your machine | Low-code workflow with many models and tasks | plainml adds a CLI, a website and plain-English findings, and needs no code |
-| [AutoGluon](https://auto.gluon.ai/) | Python | Your machine | Top accuracy through heavy stacking | plainml is lighter and faster, and explains more; AutoGluon usually scores higher |
+| [AutoGluon](https://auto.gluon.ai/) | Python | Your machine | Top accuracy through heavy stacking | AutoGluon's best preset usually scores higher; plainml explains more and has a CLI and a website ([benchmark](https://github.com/pranay-obla/plainml/blob/main/docs/benchmark.md)) |
 | [MLJAR AutoML](https://github.com/mljar/mljar-supervised) | Python | Your machine | Markdown reports for every model | plainml also covers forecasting, drift, clustering and deployment, with a website |
 | [H2O AutoML](https://h2o.ai/platform/h2o-automl/) | Python, R, web UI (Flow) | Your machine or a cluster | Scales to very large data | plainml is a single pip install with no Java, aimed at newcomers |
 | [Orange](https://orangedatamining.com/), [KNIME](https://www.knime.com/) | Desktop app | Your machine | Visual drag-and-drop workflows | plainml chooses the steps for you instead of you wiring them together |

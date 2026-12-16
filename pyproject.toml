@@ -49,11 +49,12 @@ serve = ["fastapi>=0.110", "uvicorn>=0.27"]
 onnx = ["skl2onnx>=1.16", "onnxruntime>=1.17"]
 web = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
 torch = ["torch>=2.2"]
+tabpfn = ["tabpfn>=10.4"]  # TabPFN-2 weights; brings in torch
 forecast = ["holidays>=0.50"]
 mlflow = ["mlflow-skinny>=2.14"]
 formats = ["pyarrow>=14", "sqlalchemy>=2.0"]
 fast = ["polars>=0.20", "pyarrow>=14"]
-# Not in [all]: torch and mlflow are large, and KMedoids (scikit-learn-extra) has no
+# Not in [all]: torch, tabpfn and mlflow are large, and KMedoids (scikit-learn-extra) has no
 # prebuilt wheels for recent Pythons. Install them by name when you want them.
 cluster = ["scikit-learn-extra>=0.3"]
 all = [

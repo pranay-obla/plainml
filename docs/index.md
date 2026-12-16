@@ -22,5 +22,6 @@ loads an example dataset), or run `plainml web` for the same website on your own
 - [Command reference](commands.md): every command and option.
 - [Python API](python-api.md): use plainml from scripts and notebooks.
 - [How it works](how-it-works.md): what happens to your data, and why the scores can be trusted.
+- [Benchmark](benchmark.md): how it compares with AutoGluon, CatBoost and LightGBM, losses included.
 - [Hosting](hosting.md): the docs on Vercel, the website on Hugging Face Spaces or another container host.
 - [FAQ](faq.md)

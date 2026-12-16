@@ -71,7 +71,7 @@ balance: auto           # auto | none | weights | smote (classification only)
 # log_target: true      # model log(target): helps with skewed amounts like prices
 # drop: [customer_id]   # columns to ignore
 # keep: [zip_code]      # columns to use even if they look like IDs
-ensemble: true          # also try averaging the top 3 models
+ensemble: true          # also try a weighted mix of the best models
 report: true            # write report.html
 # private: true         # keep raw data values out of the report and saved files
 # mlflow: true          # also log the run to MLflow

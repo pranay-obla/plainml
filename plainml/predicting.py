@@ -39,6 +39,7 @@ _PICKLE_SENSITIVE = (
     "catboost",
     "imbalanced-learn",
     "torch",
+    "tabpfn",
 )
 
 

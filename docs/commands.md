@@ -98,7 +98,7 @@ Options:
                                   70% of the time.
   --mlflow                        Also log the run to MLflow (the server in MLFLOW_TRACKING_URI, or
                                   a local store).
-  --ensemble / --no-ensemble      Also try averaging the top 3 models.  [default: on]
+  --ensemble / --no-ensemble      Also try a weighted mix of the best models.  [default: on]
   --refit / --no-refit            Retrain the winner on all rows before saving.  [default: on]
   --save-all                      Also save every model, not just the best.
   --zip                           Also zip the run folder.

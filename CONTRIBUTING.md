@@ -5,7 +5,7 @@ useful contributions right now.
 
 ## Reporting a bug
 
-[Open an issue](https://github.com/pranay-obla/plainml/issues/new). The most helpful reports include:
+Open an issue with the **Bug report** form. The most helpful reports include:
 
 - the command or code you ran, and the full output (`plainml --debug ...` shows the traceback)
 - `plainml --version`, your Python version and operating system
@@ -16,7 +16,8 @@ Please don't paste data you aren't allowed to share.
 
 ## Suggesting a change
 
-Open an issue before writing a large change, so we can agree on the approach first. plainml aims to stay easy for people new to machine learning, so new options need a
+Open an issue with the **Feature request** form before writing a large change, so we can agree on the
+approach first. plainml aims to stay easy for people new to machine learning, so new options need a
 sensible default, and new output needs to be plain English.
 
 ## Making a change
@@ -44,6 +45,12 @@ Before opening a pull request:
 Writing style for anything a user reads (messages, reports, docs): short sentences, everyday words, and
 say what to do next. "Column 'age' has 12% missing values; they'll be filled with the median" beats
 "Imputation strategy applied to feature with NaNs".
+
+## Benchmarks
+
+`benchmarks/` holds the OpenML benchmark behind the accuracy numbers in the docs. If you change how
+models are chosen or combined, rerunning a few tasks there shows whether it helped. Its README explains
+how.
 
 ## License
 

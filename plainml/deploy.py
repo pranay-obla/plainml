@@ -31,6 +31,7 @@ PIP_NAMES = {
     "catboost": "catboost",
     "imblearn": "imbalanced-learn",
     "torch": "torch",
+    "tabpfn": "tabpfn",
     "holidays": "holidays",
 }
 ALWAYS = ("scikit-learn", "pandas", "numpy", "joblib")

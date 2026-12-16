@@ -59,13 +59,22 @@ Before training you see warnings such as:
    shuffled slices of the training rows.
 4. **A baseline.** A do-nothing model (always the most common class, or always the average) is scored the same
    way. plainml warns if nothing clearly beats it, or if ROC-AUC or R² shows the columns barely predict the target.
-5. **Ensembles.** The top three models are averaged and scored like any other model. With `--thorough`,
-   they're also stacked (a simple model learns how much to trust each one), and the extra tier of models
+5. **Ensembles.** The best models (up to ten) are mixed into a weighted average. Each model's predictions on
+   the rows it didn't train on are kept, and the mix is grown one model at a time, always adding whichever
+   model, again if need be, improves the score most (greedy ensemble selection). A model's weight is how
+   often it was added, and the leaderboard lists each one's share. Because the mix is chosen on the same
+   folds it's scored on, its cross-validated score is slightly flattering; the held-out test set, which it
+   never sees, gives the honest number. With `--thorough`, the top three are also stacked (a simple model learns how much to trust each one), and the extra tier of models
    runs too: AdaBoost, bagging, Gaussian processes, robust and generalised linear regressions, and a
-   PyTorch network when the `torch` extra is installed. Models that can't suit the data are skipped with a
+   PyTorch network when the `torch` extra is installed. With the `tabpfn` extra, TabPFN (a network
+   pretrained on millions of made-up tables; Built with PriorLabs-TabPFN) joins every run on tables of up
+   to 10,000 rows. Models that can't suit the data are skipped with a
    reason (Poisson and Gamma regression need non-negative or positive targets, for example), and with
    `--time-budget`, slow models are timed on a sample first and skipped if they wouldn't finish in time.
-5. **Overfitting check.** Each model's score on its own training rows is compared with its cross-validated score;
+   Above 20,000 rows, plainml also estimates the memory each model needs: it trains fewer folds at once if
+   they wouldn't fit in half the computer's memory, and skips a random forest that's too big on its own. Set
+   `PLAINML_MEMORY_GB` to allow more or less.
+6. **Overfitting check.** Each model's score on its own training rows is compared with its cross-validated score;
    a big gap is flagged.
 
 ### Metrics

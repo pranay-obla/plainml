@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something plainml could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, in your own words. What did you try, and where did plainml fall short?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How you'd like it to work, if you have an idea.
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else?
+      description: Other tools that do this well, links, screenshots.
