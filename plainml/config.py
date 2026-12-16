@@ -20,6 +20,8 @@ CONFIG_KEYS = {
     "thorough",
     "cv",
     "test_size",
+    "group",
+    "time",
     "seed",
     "time_budget",
     "balance",
@@ -60,6 +62,8 @@ quick: false            # true = only fast models
 # thorough: true        # also the extra models (and PyTorch, if installed) plus a stacked ensemble
 cv: 5                   # cross-validation folds
 test_size: 0.2          # share of rows held out for the final test
+# group: customer_id    # rows come in sets: keep each together and test on unseen ones
+# time: date            # rows build up over time: test on the latest ones
 seed: 42                # random seed, for reproducible results
 # time_budget: 10m      # stop starting new models after this long
 balance: auto           # auto | none | weights | smote (classification only)

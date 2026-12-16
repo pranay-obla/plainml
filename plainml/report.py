@@ -602,6 +602,24 @@ def profile_section(profile: dict[str, Any], schema: dict[str, Any] | None = Non
     )
 
 
+def _split_kind(info: dict[str, Any]) -> str:
+    """', by customer_id' / ', by time (date)' for group and time splits; '' otherwise."""
+    split = info.get("split") or {}
+    if split.get("method") == "group":
+        return f", kept together by {split.get('by')}"
+    if split.get("method") == "time":
+        return f", in time order by {split.get('by')}"
+    return ""
+
+
+def _split_sentence(info: dict[str, Any]) -> str:
+    """How the test rows were chosen, for group and time splits (escaped, with a leading space)."""
+    split = info.get("split") or {}
+    if split.get("method") in ("group", "time") and split.get("description"):
+        return " " + esc(split["description"])
+    return ""
+
+
 def _kv(items: list[tuple[str, Any]]) -> str:
     inner = "".join(
         f"<dt>{esc(k)}</dt><dd>{esc(fmt(v) if not isinstance(v, str) else v)}</dd>"
@@ -823,7 +841,8 @@ def render_training_report(
     body += section(
         "How the best model does on unseen data",
         _holdout_html(evaluation, task, target, charts, info),
-        intro=f"{info['split']['test_rows']:,} rows were set aside before any model was trained. These scores are the most honest estimate of real-world performance.",
+        intro=f"{info['split']['test_rows']:,} rows were set aside before any model was trained. These scores are the most honest estimate of real-world performance."
+        + _split_sentence(info),
         anchor="test",
     )
     body += section(
@@ -1104,7 +1123,8 @@ def _reproduce_html(info: dict[str, Any]) -> str:
             ),
             (
                 "Split",
-                f"{info['split']['train_rows']:,} train / {info['split']['test_rows']:,} test, {info['split']['cv_folds']}-fold CV",
+                f"{info['split']['train_rows']:,} train / {info['split']['test_rows']:,} test, {info['split']['cv_folds']}-fold CV"
+                + _split_kind(info),
             ),
             ("Seed", str(info.get("options", {}).get("seed"))),
             ("Class balancing", info.get("balance", "none")),

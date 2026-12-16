@@ -13,7 +13,14 @@ from rich.table import Table
 from plainml.console import console, esc, fmt_num, fmt_pct, heading
 from plainml.errors import find_column
 from plainml.io import describe_source, load_data
-from plainml.schema import HIGH_CARDINALITY, ColumnInfo, Kind, Schema, infer_schema
+from plainml.schema import (
+    HIGH_CARDINALITY,
+    ColumnInfo,
+    Kind,
+    Schema,
+    infer_schema,
+    looks_like_id_name,
+)
 from plainml.tasks import CLASSIFICATION, REGRESSION, TargetInfo, detect_task
 
 TINY_DATASET = 50
@@ -176,6 +183,45 @@ def _leak_checks(X: pd.DataFrame, y: pd.Series, schema: Schema, task: str) -> li
                             code="leak",
                         )
                     )
+    return issues
+
+
+def split_hints(infos: list[ColumnInfo], n_rows: int) -> list[Issue]:
+    """Suggest --group or --time when the data looks like it needs them (training only).
+
+    A random test set flatters a model when rows come in sets (several per customer) or build
+    up over time: the test then holds customers, or days, the model has already seen.
+    """
+    issues: list[Issue] = []
+    for info in infos:
+        repeats = 3 <= info.n_unique <= n_rows / 2
+        if (
+            looks_like_id_name(info.name)
+            and info.kind in (Kind.NUMERIC, Kind.CATEGORICAL)
+            and repeats
+        ):
+            issues.append(
+                Issue(
+                    "warn",
+                    f"'{info.name}' repeats: {n_rows:,} rows share {info.n_unique:,} values. If rows with "
+                    "the same value are about the same customer, patient or store, the test can hold "
+                    "ones the model already saw, and its scores will look better than they are.",
+                    hint=f"Train with --group {info.name} to test on ones it hasn't seen.",
+                    code="repeats",
+                )
+            )
+            break
+    dated = next((info for info in infos if info.kind == Kind.DATETIME), None)
+    if dated is not None:
+        issues.append(
+            Issue(
+                "info",
+                f"'{dated.name}' holds dates. If the model will predict rows that come later, test it "
+                "the same way.",
+                hint=f"Train with --time {dated.name} to test on the latest rows.",
+                code="time",
+            )
+        )
     return issues
 
 

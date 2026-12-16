@@ -43,9 +43,23 @@ Before training you see warnings such as:
 2. **Cross-validation.** Each model is trained and scored 5 times (`--cv`) on different slices of the rest.
    The leaderboard shows the average and the spread (±). All preprocessing is fitted inside each fold, so nothing
    leaks from the scoring rows into training.
-3. **A baseline.** A do-nothing model (always the most common class, or always the average) is scored the same
+3. **Rows that belong together.** A random split assumes every row stands alone. Two common cases break that,
+   and make scores look better than they will be:
+   - **Several rows per customer, patient or store.** The test then holds customers the model has already
+     seen, and it can score well by recognising them. `--group customer_id` keeps each customer's rows on one
+     side, in the test set and in every cross-validation fold, so scores are for customers it hasn't met.
+     The group column itself isn't used as an input (unless you `--keep` it).
+   - **Rows that build up over time.** The test then holds days in between the ones trained on. `--time date`
+     tests on the latest rows instead (the last 20%, with rows that share the cutoff time all in the test),
+     and each cross-validation fold trains on earlier rows and scores later ones. Rows with no date are left
+     out. For classification, validation starts once every class has shown up.
+
+   plainml suggests these when a column looks like a repeating ID (`customer_id`, `store_no`...) or holds
+   dates. Use one or the other, not both. Threshold tuning and `--calibrate` still pick their settings on
+   shuffled slices of the training rows.
+4. **A baseline.** A do-nothing model (always the most common class, or always the average) is scored the same
    way. plainml warns if nothing clearly beats it, or if ROC-AUC or R² shows the columns barely predict the target.
-4. **Ensembles.** The top three models are averaged and scored like any other model. With `--thorough`,
+5. **Ensembles.** The top three models are averaged and scored like any other model. With `--thorough`,
    they're also stacked (a simple model learns how much to trust each one), and the extra tier of models
    runs too: AdaBoost, bagging, Gaussian processes, robust and generalised linear regressions, and a
    PyTorch network when the `torch` extra is installed. Models that can't suit the data are skipped with a

@@ -12,6 +12,16 @@
   - Behind an HTTPS proxy, the sign-in cookie is marked `Secure`.
   - **For code that embeds the site:** `create_app()` answers to this machine's own names by default.
     Pass `allowed_hosts=[...]`, or `allowed_hosts=None` for any name.
+- **Honest scores when rows belong together.** Two new `plainml train` options, also in config files, the
+  Python API and the website's advanced settings:
+  - `--group COLUMN` for several rows per customer, patient or store: each one's rows stay on one side, in
+    the test set and in every cross-validation fold, so scores are for ones the model hasn't seen. Before,
+    a model could score well just by recognising customers it had met.
+  - `--time COLUMN` for data that builds up over time: the test set is the latest rows, and each
+    cross-validation fold trains on earlier rows and scores later ones.
+  - The data check suggests them when a column looks like a repeating ID or holds dates, and the report,
+    model card and `run.json` (`split.method`, `split.by`) say how the rows were split. `plainml tune`
+    keeps the split of the run it tunes.
 
 ## 1.1.2 (December 15, 2026)
 
