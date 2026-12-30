@@ -12,6 +12,7 @@ The flow for ``plainml train``:
 
 from __future__ import annotations
 
+import multiprocessing
 import os
 import shlex
 import shutil
@@ -137,6 +138,8 @@ ENSEMBLE_SIZE = 3
 BIG_ROWS = 20_000  # above this, check that training fits in memory
 FORESTS = ("rf", "extratrees", "bagging")  # their trees grow with the rows, so they can get huge
 FOREST_SHARE = 1 / 3  # of the memory allowed for training: the most one forest may take
+CHOOSING_SHARE = 0.25  # of the time left after training: the most to spend choosing a mix
+GRACE_SECONDS = 5.0  # retraining this quick is always worth going over a time budget for
 FINISH_BY = 0.85  # of a time budget: retraining should be done, leaving time to explain and save
 SCORE_CELLS = 10_000_000  # rows × classes scored per fold; more only with three or more classes
 TRAIN_SCORE_ROWS = 20_000  # training rows scored, to spot overfitting
@@ -705,17 +708,62 @@ def forest_size(ctx: Context, spec: ModelSpec) -> float:
     return forest_bytes(trees, nodes * rows, _n_classes(ctx))
 
 
+class OutOfTime(Exception):
+    """A model was stopped because the time budget ran out."""
+
+
+def _run_folds(
+    ctx: Context, candidate: Candidate, jobs: int, folds: list[Any], done: list[Candidate]
+) -> list[Any]:
+    """Train the folds, stopping when only enough time is left to retrain the best of ``done``."""
+    # a budget can stop folds in other processes at once, but one in this process only when it
+    # ends, so large tables always get other processes; pre_dispatch=1 trains one at a time there
+    alone = jobs == 1 and ctx.cv_jobs > 1 and len(ctx.X_train) >= ESTIMATE_MIN_ROWS
+    options: dict[str, Any] = (
+        {"n_jobs": 2, "pre_dispatch": 1} if alone else {"n_jobs": jobs, "pre_dispatch": jobs}
+    )
+    parallel = Parallel(return_as="generator", batch_size=1, **options)
+    start = time.perf_counter()
+    results: list[Any] = []
+    running = parallel(folds)
+    try:
+        while len(results) < len(folds):
+            if results:
+                candidate.fit_seconds = float(np.mean([r[3] for r in results]))
+            left = _time_left(ctx, FINISH_BY) - _finish_seconds(ctx, done, candidate)
+            if left <= 0:
+                raise OutOfTime
+            parallel.timeout = left
+            results.append(next(running))
+    except (OutOfTime, TimeoutError, multiprocessing.TimeoutError):
+        candidate.seconds = time.perf_counter() - start
+        raise OutOfTime from None
+    finally:
+        with _quiet_warnings():
+            running.close()
+    return results
+
+
 def cross_validate_candidate(
-    ctx: Context, candidate: Candidate, *, keep_predictions: bool = False
+    ctx: Context,
+    candidate: Candidate,
+    *,
+    keep_predictions: bool = False,
+    done: list[Candidate] | None = None,
 ) -> None:
-    """Score a model on every fold; with ``keep_predictions``, also keep its fold predictions."""
+    """Score a model on every fold; with ``keep_predictions``, also keep its fold predictions.
+
+    With a time budget and models already ``done`` (best first), raises OutOfTime when this one
+    can't finish in time.
+    """
     from plainml.ensembling import fold_classes
 
     scoring = {key: SafeScorer(metric.scorer()) for key, metric in ctx.metrics.items()}
     keep = keep_predictions and ctx.task in (CLASSIFICATION, REGRESSION)
     classes = fold_classes(ctx.y_train) if keep and ctx.task == CLASSIFICATION else None
     start = time.perf_counter()
-    results = Parallel(n_jobs=candidate.cv_jobs or fold_jobs(ctx))(
+    jobs = candidate.cv_jobs or fold_jobs(ctx)
+    folds = [
         delayed(_fit_fold)(
             candidate.template,
             ctx.X_train,
@@ -729,7 +777,11 @@ def cross_validate_candidate(
             keep,
         )
         for train, test in ctx.splits
-    )
+    ]
+    if done and ctx.options.time_budget:
+        results = _run_folds(ctx, candidate, jobs, folds, done)
+    else:
+        results = Parallel(n_jobs=jobs)(folds)
     candidate.seconds = time.perf_counter() - start
     candidate.fit_seconds = float(np.mean([r[3] for r in results]))
     _summarize_scores(ctx, candidate, [r[0] for r in results], [r[1] for r in results])
@@ -824,6 +876,15 @@ def _refit_seconds(ctx: Context, candidate: Candidate) -> float:
     return candidate.fit_seconds * grown * (1 + len(ctx.X) / len(ctx.X_train)) / speedup
 
 
+def _finish_seconds(ctx: Context, done: list[Candidate], candidate: Candidate) -> float:
+    """Time to set aside while ``candidate`` trains: enough to retrain it, or the best ones mixed."""
+    if ctx.options.ensemble and not ctx.options.quick:
+        best = sum(_refit_seconds(ctx, c) for c in done[:ENSEMBLE_SIZE]) / (1 - CHOOSING_SHARE)
+    else:
+        best = sum(_refit_seconds(ctx, c) for c in done[:1])
+    return max(best, _refit_seconds(ctx, candidate))
+
+
 def weighted_ensemble(ctx: Context, ranked: list[Candidate]) -> Candidate:
     """Mix the best models, weighted by greedy selection on their fold predictions."""
     from plainml.ensembling import blend, fold_classes, pool_size, score_folds, select
@@ -840,15 +901,26 @@ def weighted_ensemble(ctx: Context, ranked: list[Candidate]) -> Candidate:
     truths = [_rows(ctx.y_train, test) for _, test in ctx.splits]
     try:
         with _quiet_warnings():
-            members = {c.key: c.fold_predictions for c in pool if c.fold_predictions is not None}
-            weights = select(members, truths, scorers[ctx.metric.key], ctx.task, classes)
             refit = {c.key: _refit_seconds(ctx, c) for c in pool}
-            rushed = False
+            left = _time_left(ctx, FINISH_BY)
+            members = {
+                c.key: c.fold_predictions
+                for c in pool
+                if c.fold_predictions is not None and refit[c.key] < left
+            }
+            if len(members) < 2:
+                ensemble.status, ensemble.note = "skipped", "no time left to retrain a mix"
+                return ensemble
+            stop = time.monotonic() + left * CHOOSING_SHARE
+            weights = select(members, truths, scorers[ctx.metric.key], ctx.task, classes, stop=stop)
+            rushed = time.monotonic() > stop
             while len(weights) > 1 and sum(refit[k] for k in weights) > _time_left(ctx, FINISH_BY):
                 # too slow to retrain in the time left: do without the costliest for its weight
                 rushed = True
                 del members[max(weights, key=lambda k: refit[k] / weights[k])]
-                weights = select(members, truths, scorers[ctx.metric.key], ctx.task, classes)
+                weights = select(
+                    members, truths, scorers[ctx.metric.key], ctx.task, classes, stop=stop
+                )
             if len(weights) < 2:
                 ensemble.status = "skipped"
                 ensemble.note = (
@@ -911,6 +983,19 @@ def run_candidates(
     )
     stopped = False
     postponed: list[tuple[float, ModelSpec, Candidate]] = []
+
+    if budget and len(ctx.X_train) >= ESTIMATE_MIN_ROWS:
+        specs = sorted(specs, key=lambda s: s.key in SLOW_FOR_THEIR_SCORE)
+
+    def finished() -> list[Candidate]:
+        """The models trained so far, best first."""
+        ranked = rank(candidates, ctx.metric)
+        return [
+            c
+            for c in ranked
+            if not c.baseline and np.isfinite(c.scores.get(ctx.metric.key, float("nan")))
+        ]
+
     with progress:
         bar = progress.add_task("Starting", total=total)
 
@@ -920,7 +1005,12 @@ def run_candidates(
             progress.update(bar, description=f"Training {candidate.name}")
             try:
                 candidate.template = build_estimator(ctx, spec, _build_for(ctx, candidate))
-                cross_validate_candidate(ctx, candidate, keep_predictions=use_ensemble)
+                cross_validate_candidate(
+                    ctx, candidate, keep_predictions=use_ensemble, done=finished()
+                )
+            except OutOfTime:
+                candidate.status = "skipped"
+                candidate.note = f"stopped after {fmt_duration(candidate.seconds)}: out of time"
             except KeyboardInterrupt:
                 done = False
                 candidate.status, candidate.note = "skipped", "stopped by you"
@@ -947,11 +1037,8 @@ def run_candidates(
                 progress.update(bar, description=f"Sizing up {name}")
                 reason, expected = _too_big(ctx, spec, candidate), None
                 if budget and not reason:
-                    best = next(
-                        (c for c in rank(candidates, ctx.metric) if c.status == "ok"), candidate
-                    )
                     expected = estimate_seconds(ctx, spec, candidate)
-                    finish = max(_refit_seconds(ctx, best), _refit_seconds(ctx, candidate))
+                    finish = _finish_seconds(ctx, finished(), candidate)
                     if expected is not None and expected + finish > _time_left(ctx, FINISH_BY):
                         reason = f"would take ~{fmt_duration(expected)}, over the time budget"
                         if not trained_one:
@@ -1003,8 +1090,10 @@ def run_candidates(
                         stack.template = build_stacking(
                             ctx.task, [(m.key, clone(m.template)) for m in members]
                         )
-                        cross_validate_candidate(ctx, stack)
+                        cross_validate_candidate(ctx, stack, done=finished())
                         stack.note = f"{label}"
+                    except OutOfTime:
+                        stack.status, stack.note = "skipped", "out of time"
                     except KeyboardInterrupt:
                         stack.status, stack.note = "skipped", "stopped by you"
                     except Exception as exc:
@@ -1044,6 +1133,40 @@ def _build_for(ctx: Context, candidate: Candidate) -> BuildOptions:
     return replace(ctx.build, n_jobs=max(1, cores // jobs))
 
 
+# With a time budget these train last on large tables: they rarely beat a boosted model there,
+# and could use up its time
+SLOW_FOR_THEIR_SCORE = ("knn", "svm", "rf", "extratrees", "gbm")
+
+# The setting for how many trees a model grows. Its training time is proportional to it.
+TREES = {"histgb": "max_iter", "catboost": "iterations"}
+TRIAL_SHARE = 0.05  # of a model's trees, grown first to see if growing them all is affordable
+SIZING_SHARE = 0.03  # of a time budget: the most to spend on a full trial of one model
+
+
+def _fit_seconds(estimator: Any, X: Any, y: Any) -> float:
+    start = time.perf_counter()
+    with _quiet_warnings():
+        estimator.fit(X, y)
+        estimator.predict(X)
+    return time.perf_counter() - start
+
+
+def _trial_seconds(ctx: Context, spec: ModelSpec, estimator: Any, X: Any, y: Any) -> float:
+    """How long a model takes to fit a sample. With many classes a boosted model can need minutes
+    even for that, so its first few trees are timed before growing them all."""
+    name = TREES.get(spec.key, "n_estimators")
+    setting, trees = next(
+        ((k, v) for k, v in estimator.get_params().items() if k.split("__")[-1] == name and v),
+        ("", 0),
+    )
+    if ctx.options.time_budget and isinstance(trees, int) and trees >= 50:
+        few = max(5, round(trees * TRIAL_SHARE))
+        scaled = _fit_seconds(clone(estimator).set_params(**{setting: few}), X, y) * trees / few
+        if scaled > SIZING_SHARE * ctx.options.time_budget:
+            return scaled
+    return _fit_seconds(estimator, X, y)
+
+
 def estimate_seconds(ctx: Context, spec: ModelSpec, candidate: Candidate) -> float | None:
     """Roughly how long cross-validating ``spec`` will take, from a quick fit on a sample.
 
@@ -1058,11 +1181,7 @@ def estimate_seconds(ctx: Context, spec: ModelSpec, candidate: Candidate) -> flo
     X, y = ctx.X_train.loc[index], ctx.y_train.loc[index]
     try:
         estimator = build_estimator(ctx, spec, _build_for(ctx, candidate))
-        start = time.perf_counter()
-        with _quiet_warnings():
-            estimator.fit(X, y)
-            estimator.predict(X)
-        seconds = time.perf_counter() - start
+        seconds = _trial_seconds(ctx, spec, estimator, X, y)
     except Exception:
         return None
     fold_rows = ctx.fold_rows[0]
@@ -1334,7 +1453,13 @@ def finalize(
     evaluation["sentences"] = sentences
 
     refit_rows = len(ctx.X)
-    if options.refit:
+    in_time = refit <= max(_time_left(ctx), GRACE_SECONDS)
+    if options.refit and not in_time:
+        ctx.notes.append(
+            f"No time was left to retrain {best.name} on all rows, so the saved model has "
+            "learned from the training rows only."
+        )
+    if options.refit and in_time:
         if progress_callback:
             progress_callback(1.0, f"Retraining {best.name} on all rows")
         with (

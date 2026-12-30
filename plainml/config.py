@@ -65,7 +65,7 @@ test_size: 0.2          # share of rows held out for the final test
 # group: customer_id    # rows come in sets: keep each together and test on unseen ones
 # time: date            # rows build up over time: test on the latest ones
 seed: 42                # random seed, for reproducible results
-# time_budget: 10m      # stop starting new models after this long
+# time_budget: 10m      # finish within about this long
 balance: auto           # auto | none | weights | smote (classification only)
 # calibrate: true       # make predicted probabilities honest (classification only)
 # log_target: true      # model log(target): helps with skewed amounts like prices

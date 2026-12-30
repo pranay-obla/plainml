@@ -251,7 +251,7 @@ Examples:
 @click.option(
     "--time-budget",
     metavar="DURATION",
-    help="Stop starting new models after this long, e.g. 90s, 5m, 1h.",
+    help="Finish within about this long, e.g. 90s, 5m, 1h: models that would take too long are skipped or stopped.",
 )
 @click.option(
     "--balance",

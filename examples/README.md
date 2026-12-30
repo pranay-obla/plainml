@@ -95,7 +95,7 @@ plainml web
 
 Click any of these datasets next to the drop zone (or drag the file onto the page): the task and its
 settings are filled in, so you only press **Run**, then download whichever result files you want. Or,
-with nothing to install, open [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app) and do the same there.
+with nothing to install, open [plainml.vercel.app](https://plainml.vercel.app) and do the same there.
 
 ## Deploy
 

@@ -121,7 +121,9 @@ class ModelSpec:
     native_multioutput: bool = False
     baseline: bool = False
     search: dict[str, Space] = field(default_factory=dict)  # base task -> search space
-    cost: float = 1.0  # how training time grows with rows: 1 = linear, 2 = quadratic...
+    # how training time grows with rows: 1 = linear, 2 = quadratic... Boosters that sort values into
+    # bins first grow slower than the rows do (measured: 0.25 to 0.75), forests a little faster
+    cost: float = 1.0
     tier: str = "default"  # "default": every run; "extra": only with --thorough or --models
     condition: Callable[[Any], str | None] | None = None  # returns a reason to skip, given y
     limits: Callable[[Any, str], str | None] | None = None  # the same, given y and the task
@@ -665,6 +667,7 @@ MODELS: list[ModelSpec] = [
         "Hundreds of decision trees voting together. A reliable all-rounder.",
         quick=True,
         native_multioutput=True,
+        cost=1.1,
         search={C: _FOREST, R: _FOREST},
     ),
     ModelSpec(
@@ -673,6 +676,7 @@ MODELS: list[ModelSpec] = [
         _extratrees,
         "Like a random forest with more randomness; often faster and just as good.",
         native_multioutput=True,
+        cost=1.1,
         search={C: _FOREST, R: _FOREST},
     ),
     ModelSpec(
@@ -689,6 +693,7 @@ MODELS: list[ModelSpec] = [
         _histgb,
         "Fast gradient boosting for large datasets (scikit-learn's LightGBM-style booster).",
         quick=True,
+        cost=0.75,
         search={C: _HISTGB, R: _HISTGB},
     ),
     ModelSpec(
@@ -705,6 +710,7 @@ MODELS: list[ModelSpec] = [
         _xgboost,
         "The classic competition-winning gradient booster.",
         requires="xgboost",
+        cost=0.75,
         search={C: _XGB, R: _XGB},
     ),
     ModelSpec(
@@ -714,6 +720,7 @@ MODELS: list[ModelSpec] = [
         "Very fast gradient boosting; usually near the top on tabular data.",
         requires="lightgbm",
         quick=True,
+        cost=0.75,
         search={C: _LGBM, R: _LGBM},
     ),
     ModelSpec(
@@ -722,6 +729,7 @@ MODELS: list[ModelSpec] = [
         _catboost,
         "Gradient boosting that handles categories especially well.",
         requires="catboost",
+        cost=0.75,
         search={C: _CATBOOST, R: _CATBOOST},
     ),
     # --- also tried by default -------------------------------------------------------

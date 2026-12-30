@@ -83,7 +83,7 @@ token can upload data and run jobs, so only do this on a network you trust, or b
 [Requests from other websites](website.md#requests-from-other-websites).
 
 **Can I try it without installing anything?**
-Yes: open [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app). plainml runs inside your browser, so your data isn't
+Yes: open [plainml.vercel.app](https://plainml.vercel.app). plainml runs inside your browser, so your data isn't
 uploaded anywhere. The first visit downloads about 50 MB of Python libraries.
 
 **Can I put the website online?**

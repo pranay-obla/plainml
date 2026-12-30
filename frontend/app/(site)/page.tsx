@@ -136,7 +136,7 @@ export default function Home() {
               Before training, plainml locks a fifth of your rows away. Only the winning model sees them, once, so the score
               you get is honest.
             </p>
-            <a className="more" href="https://plainml-tpua.vercel.app/docs/how-it-works/">
+            <a className="more" href="https://plainml.vercel.app/docs/how-it-works/">
               Read how plainml tests a model
             </a>
           </div>
@@ -162,7 +162,7 @@ export default function Home() {
               On the website, Python runs inside the tab, so your file is never uploaded. It reads CSV, Excel, Parquet, JSON
               and TSV.
             </p>
-            <a className="more" href="https://plainml-tpua.vercel.app/docs/website/#in-the-browser-with-no-server">
+            <a className="more" href="https://plainml.vercel.app/docs/website/#in-the-browser-with-no-server">
               Read how browser mode works
             </a>
           </div>
@@ -272,13 +272,13 @@ export default function Home() {
                 <a href="https://pypi.org/project/plainml/">PyPI</a>
               </li>
               <li>
-                <a href="https://plainml-tpua.vercel.app/docs/">Documentation</a>
+                <a href="https://plainml.vercel.app/docs/">Documentation</a>
               </li>
               <li>
-                <a href="https://plainml-tpua.vercel.app/docs/commands/">Commands</a>
+                <a href="https://plainml.vercel.app/docs/commands/">Commands</a>
               </li>
               <li>
-                <a href="https://plainml-tpua.vercel.app/docs/python-api/">Python API</a>
+                <a href="https://plainml.vercel.app/docs/python-api/">Python API</a>
               </li>
               <li>
                 <a href="https://github.com/pranay-obla/plainml/releases">Releases</a>

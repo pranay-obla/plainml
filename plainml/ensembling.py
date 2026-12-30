@@ -8,6 +8,7 @@ was added is its weight. The mix is scored from the same predictions, so it need
 
 from __future__ import annotations
 
+import time
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -121,14 +122,20 @@ def select(
     task: str,
     classes: np.ndarray | None,
     rounds: int = ROUNDS,
+    stop: float = float("inf"),
 ) -> dict[str, int]:
-    """Greedy ensemble selection, with repeats. Returns each chosen model's weight (a count)."""
+    """Greedy ensemble selection, with repeats. Returns each chosen model's weight (a count).
+
+    At ``stop`` (a time.monotonic() moment) it settles for the best mix found so far.
+    """
     counts: Counter[str] = Counter()
     sums: list[Any] | None = None
     best_score, best_counts = -np.inf, Counter[str]()
     for step in range(1, rounds + 1):
         trials = []
         for key, predicted in members.items():
+            if time.monotonic() > stop:
+                return dict(best_counts)
             mixed = [(p if sums is None else sums[f] + p) / step for f, p in enumerate(predicted)]
             trials.append((_mean(score_folds(scorer, mixed, truths, task, classes)), key))
         score, key = max(trials, key=lambda t: t[0])  # first of equals: the better single model

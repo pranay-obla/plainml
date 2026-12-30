@@ -71,6 +71,8 @@ Before training you see warnings such as:
    to 10,000 rows. Models that can't suit the data are skipped with a
    reason (Poisson and Gamma regression need non-negative or positive targets, for example), and with
    `--time-budget`, slow models are timed on a sample first and skipped if they wouldn't finish in time.
+   A model that runs over anyway is stopped, and time is set aside to retrain and save the best one. At
+   least one model is always trained, however short the budget.
    Above 20,000 rows, plainml also estimates the memory each model needs: it trains fewer folds at once if
    they wouldn't fit in half the computer's memory, and skips a random forest that's too big on its own. Set
    `PLAINML_MEMORY_GB` to allow more or less.

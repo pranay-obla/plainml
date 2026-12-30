@@ -88,7 +88,8 @@ Options:
   --time COLUMN                   Rows build up over time: test on the latest ones, as if predicting
                                   the future.
   --seed INTEGER                  Random seed for reproducible results.  [default: 42]
-  --time-budget DURATION          Stop starting new models after this long, e.g. 90s, 5m, 1h.
+  --time-budget DURATION          Finish within about this long, e.g. 90s, 5m, 1h: models that would
+                                  take too long are skipped or stopped.
   --balance [auto|none|weights|smote]
                                   Handle imbalanced classes.  [default: auto]
   --threshold [auto|on|off]       Tune the yes/no decision threshold.  [default: auto]

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import time
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.utils.parallel import delayed
 
 import plainml
 from plainml import resources, training
@@ -132,3 +136,77 @@ def test_time_left_shrinks_with_the_budget() -> None:
     assert training._time_left(ctx, 0.4) == 0
     ctx.options.time_budget = None
     assert training._time_left(ctx) == float("inf")
+
+
+@pytest.mark.parametrize("jobs", [3, 1])
+def test_a_running_model_is_stopped_when_time_runs_out(jobs: int) -> None:
+    ctx = context(big_table(), n_jobs=3, cv=3, time_budget=10.0)
+    ctx.started = time.time() - 6.5  # 2 s until models have to be done, at 85% of the budget
+    candidate = training.Candidate("rf", "Random Forest")
+    start = time.perf_counter()
+    with pytest.raises(training.OutOfTime):
+        folds = [delayed(time.sleep)(60) for _ in range(ctx.folds)]
+        training._run_folds(ctx, candidate, jobs, folds, [training.Candidate("nb", "x")])
+    assert time.perf_counter() - start < 15
+    assert candidate.seconds > 0
+
+
+def test_a_model_out_of_time_is_skipped_and_the_rest_still_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def out_of_time(*args: Any) -> None:
+        raise training.OutOfTime
+
+    monkeypatch.setattr(training, "_run_folds", out_of_time)
+    result = plainml.train(
+        big_table(2_000), "label", models=["nb", "tree"], cv=3, time_budget=600, verbose=False
+    )
+    board = result.leaderboard.set_index("key")
+    assert board.loc["nb", "status"] == "ok"  # the first model is never cut off
+    assert board.loc["tree", "status"] == "skipped" and "out of time" in board.loc["tree", "note"]
+    assert result.best_key == "nb"
+
+
+def test_sizing_up_a_slow_model_is_quick(monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = context(big_table(), time_budget=100.0)
+    grown = []
+
+    def fit_seconds(estimator: Any, X: Any, y: Any) -> float:
+        grown.append(estimator.get_params()["model__n_estimators"])
+        return grown[-1] * 0.5
+
+    monkeypatch.setattr(training, "_fit_seconds", fit_seconds)
+    model = training.build_estimator(ctx, REGISTRY["rf"])
+    assert training._trial_seconds(ctx, REGISTRY["rf"], model, None, None) == 150
+    assert grown == [15]  # all 300 trees would have taken 150 s
+    ctx.options.time_budget = 100_000.0
+    assert training._trial_seconds(ctx, REGISTRY["rf"], model, None, None) == 150
+    assert grown == [15, 15, 300]  # affordable: measured properly
+
+
+def test_no_retraining_when_time_is_up(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(training, "GRACE_SECONDS", 0.0)
+
+    def run_info(budget: float | None) -> dict[str, Any]:
+        run = plainml.train(
+            big_table(2_000),
+            "label",
+            models=["nb"],
+            cv=3,
+            time_budget=budget,
+            out_dir=tmp_path,
+            verbose=False,
+        )
+        info: dict[str, Any] = json.loads((run.run_dir / "run.json").read_text())
+        return info
+
+    late, full = run_info(0.01), run_info(None)
+    assert any("No time was left to retrain" in n for n in late["notes"])
+    assert late["best"]["refit_rows"] < 2_000 == full["best"]["refit_rows"]
+
+
+def test_boosted_models_train_before_slow_ones_when_time_is_short() -> None:
+    ctx = context(big_table(6_000), models=None, cv=3, time_budget=600.0)
+    keys = ["baseline", "rf", "nb", "histgb"]
+    trained = training.run_candidates(ctx, [REGISTRY[k] for k in keys])
+    assert [c.key for c in trained if c.key in keys] == ["baseline", "nb", "histgb", "rf"]

@@ -33,6 +33,9 @@ def test_selection_weights_the_better_model_and_mixes_complementary_ones() -> No
     right = [np.array([[0.4, 0.6], [0.1, 0.9], [0.4, 0.6], [0.1, 0.9]], dtype=np.float32)]
     weights = select({"left": left, "right": right}, truth, scorer, "classification", classes)
     assert set(weights) == {"left", "right"}
+    # out of time before trying anything
+    members = {"left": left, "right": right}
+    assert select(members, truth, scorer, "classification", classes, stop=0.0) == {}
 
 
 def test_replay_scores_like_the_model_it_stands_for() -> None:

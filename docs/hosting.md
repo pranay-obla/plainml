@@ -47,7 +47,7 @@ Then open http://localhost:8000.
 
 The repository's `vercel.json` builds both parts: the website at the root of the address and this
 documentation under `/docs`. plainml's own site is deployed exactly this way, at
-[plainml-tpua.vercel.app](https://plainml-tpua.vercel.app).
+[plainml.vercel.app](https://plainml.vercel.app).
 
 ```json
 {

@@ -20,8 +20,11 @@
   estimates what each model needs. It trains fewer folds at once when memory is short, and skips a random
   forest that can't fit, saying how much it would need. It uses up to half the computer's memory; set
   `PLAINML_MEMORY_GB` to change that. Found by the benchmark, on 416,188 rows with 355 classes.
-- **Fixed: `--time-budget` could be overrun by minutes on large tables.** An ensemble was retrained on a
-  single core; it now uses them all. The budget also leaves time for retraining, explaining and saving.
+- **Fixed: `--time-budget` could be overrun by minutes on large tables.** A model still training when time
+  runs out is now stopped, and the budget leaves time for retraining, explaining and saving. With many
+  classes, just testing how slow each model is could use up most of the budget; that now takes seconds.
+  Ensembles were retrained on a single core, and now use them all. At least one model is always trained,
+  however short the budget.
 - Feature importance stays quick for slow models: it uses fewer rows and repeats when one prediction takes
   seconds.
 - A benchmark against AutoGluon, CatBoost and LightGBM on 38 OpenML tasks, with the code to rerun it in
@@ -158,7 +161,7 @@
   - Every task works, including LightGBM and XGBoost.
   - `vercel.json` publishes it with the documentation (docs under `/docs`), and it also works as a free
     Hugging Face Static Space.
-- **Live at [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app)**, with the documentation at `/docs`. The package's
+- **Live at [plainml.vercel.app](https://plainml.vercel.app)**, with the documentation at `/docs`. The package's
   home page and documentation links now point there.
 - **Fix:** progress bars no longer need a background thread, which browsers don't allow.
 - **CI** now tests every Python from 3.10 to 3.14 on Linux, macOS and Windows (15 combinations).
