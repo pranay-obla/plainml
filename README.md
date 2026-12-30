@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://plainml-tpua.vercel.app"><b>Try it in your browser</b></a> ·
-  <a href="https://plainml-tpua.vercel.app/docs/">Documentation</a> ·
+  <a href="https://plainml.vercel.app"><b>Try it in your browser</b></a> ·
+  <a href="https://plainml.vercel.app/docs/">Documentation</a> ·
   <a href="https://pypi.org/project/plainml/">PyPI</a>
 </p>
 
@@ -127,14 +127,14 @@ The **Runs** page lists everything you've run (from the website or the command l
 any saved model on a new upload. The site works in light and dark mode and on phones. It only listens on
 your machine; to share it on a network, add a token: `plainml web --host 0.0.0.0 --token change-me`.
 
-**Try it now at [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app)**, with nothing to install: click an example
+**Try it now at [plainml.vercel.app](https://plainml.vercel.app)**, with nothing to install: click an example
 dataset and press Run.
 
 **No server needed:** `plainml web --export site` writes the same website as static files that run
 plainml inside the visitor's browser. Their data never leaves their computer, and the site can be hosted
 for free on Vercel, GitHub Pages or a Hugging Face Static Space. See the
-[hosting guide](https://plainml-tpua.vercel.app/docs/hosting/) and the
-[website guide](https://plainml-tpua.vercel.app/docs/website/).
+[hosting guide](https://plainml.vercel.app/docs/hosting/) and the
+[website guide](https://plainml.vercel.app/docs/website/).
 
 ## What it can do
 
@@ -232,11 +232,11 @@ meant to travel with the model.
 | | `plainml forecast DATA -t COLUMN` | Forecast a value over time, with a range |
 | **Deploy and share** | `plainml web` | The website: upload, run anything, download results |
 | | `plainml serve MODEL` | A REST API with docs at `/docs` |
-| | `plainml deploy MODEL` | A ready-to-build Docker image for the API |
+| | `plainml deploy MODEL` | A ready-to-build Docker image for the API; `--go` makes one without Python |
 | | `plainml export MODEL` | ONNX (for C#, Java, JavaScript, C++…) or MLflow |
 | **Housekeeping** | `plainml runs` / `compare` / `models` / `init` | List, compare and prune runs; list models; write a config |
 
-Every command has examples in `plainml COMMAND --help`, and the [command reference](https://plainml-tpua.vercel.app/docs/commands/) lists
+Every command has examples in `plainml COMMAND --help`, and the [command reference](https://plainml.vercel.app/docs/commands/) lists
 every option.
 
 ## Examples
@@ -317,11 +317,31 @@ The folder holds:
 If you installed plainml from a checkout rather than PyPI, the folder also bundles a plainml wheel, so the
 build doesn't need PyPI.
 
+**A Docker image without Python.** Add `--go` and the image holds a small Go server and the model, nothing
+else:
+
+```bash
+plainml deploy latest --go -o deploy/churn
+docker build -t churn deploy/churn
+docker run -p 8000:8000 -e PLAINML_API_KEY=change-me churn
+```
+
+- The same `GET /`, `GET /health` and `POST /predict`, with the same answers. Only `/docs` is missing.
+- Docker compiles the server, so you don't need Go installed.
+- The model is written out as plain numbers rather than a pickle, along with made-up rows and the answers
+  Python gives for them. The server checks itself on those rows, in the build and at every start, and stops
+  if it disagrees.
+- Measured on one model, a random forest of 300 trees, on an Apple silicon Mac: a 7.6 MB image instead of
+  535 MB, answering 0.1 seconds after `docker run` instead of 1.5, with the same answers on 2,000 rows.
+- It covers classification and regression with one target, for every model except nearest neighbours,
+  AdaBoost, Gaussian processes, kernel ridge, quadratic discriminant analysis, PyTorch and TabPFN. For
+  those, and for forecasts, clusters and anomalies, use the Python image.
+
 **Files.** `plainml export MODEL` writes ONNX (checked against the original model), for C#, Java,
 JavaScript or C++. `--format mlflow` saves an MLflow model, and `plainml train --mlflow` logs runs to your
 MLflow tracking server.
 
-**Hosting.** The [hosting guide](https://plainml-tpua.vercel.app/docs/hosting/) covers
+**Hosting.** The [hosting guide](https://plainml.vercel.app/docs/hosting/) covers
 putting the website online:
 - **In the browser, free:** on Vercel, next to the docs (`vercel.json` builds both), or on a Hugging Face
   Static Space.
@@ -373,7 +393,7 @@ model = joblib.load("runs/20260925-125240_churn/model.joblib")
 model.predict(pd.read_csv("new_customers.csv"))
 ```
 
-See the [Python API guide](https://plainml-tpua.vercel.app/docs/python-api/).
+See the [Python API guide](https://plainml.vercel.app/docs/python-api/).
 
 ## Reproducible runs
 
@@ -408,7 +428,7 @@ or start your own commented config with `plainml init`.
    - the report and model card
    - a summary of the training data, for drift checks
 
-More detail, including forecasting, importance and drift, is in [How it works](https://plainml-tpua.vercel.app/docs/how-it-works/).
+More detail, including forecasting, importance and drift, is in [How it works](https://plainml.vercel.app/docs/how-it-works/).
 
 ## How plainml compares
 
@@ -474,6 +494,7 @@ another: the dev site at http://localhost:3000 talks to the running plainml.
 | `plainml/forecasting.py`, `clustering.py`, `anomaly.py` | The other kinds of problem |
 | `plainml/importance.py`, `drift.py` | Feature importance and drift |
 | `plainml/predicting.py`, `serve.py`, `deploy.py`, `export.py`, `tracking.py` | Predicting, the API, Docker, ONNX, MLflow |
+| `plainml/portable.py`, `goserver/` | Models written as plain numbers, and the Go server that runs them |
 | `plainml/report.py`, `card.py`, `runs.py` | HTML reports, model cards, run folders |
 | `plainml/web/` | The website's API server, job runner and in-browser backend |
 | `frontend/` | The website itself (Next.js and React, 3D with three.js), built into `plainml/web/static/` |

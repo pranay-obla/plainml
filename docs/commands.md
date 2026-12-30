@@ -568,6 +568,7 @@ Usage: plainml deploy [OPTIONS] [MODEL]
 
   Example:
     plainml deploy latest
+    plainml deploy latest --go
     docker build -t churn deploy/20260101-120000_churn
     docker run -p 8000:8000 -e PLAINML_API_KEY=secret churn
 
@@ -575,6 +576,8 @@ Options:
   -o, --output DIRECTORY  Folder to write.  [default: deploy/<run>]
   --port INTEGER          Port to listen on.  [default: 8000]
   --python TEXT           Python version for the image, e.g. 3.12.
+  --go                    Serve it with a small Go program instead of Python: a far smaller image
+                          that starts at once. For classification and regression.
   --runs-dir TEXT         Where runs are saved.  [default: runs]
   -h, --help              Show this message and exit.
 ```

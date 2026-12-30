@@ -6,6 +6,10 @@
   didn't train on are kept, and the best models (up to ten) are mixed one at a time, always adding the one
   that helps most: greedy ensemble selection, as AutoGluon does it. The leaderboard shows each model's
   share. The mix is scored from the kept predictions, so it costs almost no extra training time.
+- **`plainml deploy --go`: a Docker image without Python.** A small Go server answers the same API with the
+  same predictions, from a model file of plain numbers instead of a pickle. It checks itself against
+  Python's answers when the image is built and every time it starts. For classification and regression;
+  Docker compiles it, so Go doesn't need to be installed.
 - **TabPFN**, with the new `tabpfn` extra: a network pretrained on millions of made-up tables, often the
   most accurate model on small ones. plainml uses TabPFN-2, whose weights need no account. It runs on up to
   10,000 rows and 10 classes, and needs a GPU above 1,000 rows. Built with PriorLabs-TabPFN.

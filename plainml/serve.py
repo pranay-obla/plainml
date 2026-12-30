@@ -58,6 +58,28 @@ def _rows_from(payload: Any) -> list[dict[str, Any]]:
     return payload
 
 
+def describe(meta: dict[str, Any]) -> dict[str, Any]:
+    """What a model is, the columns it expects and an example request."""
+    schema = meta.get("schema") or {}
+    columns = [
+        {"name": column, "type": kind}
+        for kind in ("numeric", "categorical", "datetime", "text")
+        for column in schema.get(kind, [])
+    ]
+    example = meta.get("example") or {}
+    return {
+        "model": meta.get("model"),
+        "task": meta.get("task"),
+        "target": meta.get("targets") or [],
+        "classes": meta.get("classes"),
+        "features": columns or meta.get("features"),
+        "trained": meta.get("created"),
+        "test_scores": meta.get("holdout_scores"),
+        "plainml_version": meta.get("plainml_version"),
+        "example_request": {"rows": [example]} if example else None,
+    }
+
+
 API_KEY_ENV = "PLAINML_API_KEY"
 API_KEY_HEADER = "X-API-Key"
 
@@ -91,12 +113,6 @@ def create_app(
     fitted, meta = load_model(model, out_dir=out_dir)
     task = meta.get("task")
     targets = meta.get("targets") or []
-    schema = meta.get("schema") or {}
-    columns = [
-        {"name": column, "type": kind}
-        for kind in ("numeric", "categorical", "datetime", "text")
-        for column in schema.get(kind, [])
-    ]
     example = meta.get("example") or {}
     app = fastapi.FastAPI(
         title=f"plainml model: {meta.get('model', 'model')}",
@@ -108,18 +124,8 @@ def create_app(
     )
 
     @app.get("/", dependencies=guarded)
-    def describe() -> dict[str, Any]:
-        return {
-            "model": meta.get("model"),
-            "task": task,
-            "target": targets,
-            "classes": meta.get("classes"),
-            "features": columns or meta.get("features"),
-            "trained": meta.get("created"),
-            "test_scores": meta.get("holdout_scores"),
-            "plainml_version": meta.get("plainml_version"),
-            "example_request": {"rows": [example]} if example else None,
-        }
+    def describe_model() -> dict[str, Any]:
+        return describe(meta)
 
     @app.get("/health")
     def health() -> dict[str, str]:

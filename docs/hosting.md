@@ -118,3 +118,6 @@ That's why Vercel hosts the in-browser version instead.
 [Deploying](https://github.com/pranay-obla/plainml#deploying)). Build and push that image to any
 container host: Google Cloud Run, AWS App Runner, Azure Container Apps, Fly.io, Render or Kubernetes. Set
 `PLAINML_API_KEY` there to require an API key.
+
+On hosts that stop idle containers and start them again on demand, such as Cloud Run, add `--go`: that
+image is a small Go server instead of Python, so there is far less to download and load on each start.

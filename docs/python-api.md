@@ -126,6 +126,7 @@ from plainml.tracking import export_mlflow, log_run  # needs the "mlflow" extra
 
 write_model_card("runs/20260925-125240_churn")  # model_card.md (written automatically by train)
 deploy("latest", output="deploy/churn")  # Dockerfile + pinned requirements + model
+deploy("latest", output="deploy/churn-go", go=True)  # the same API without Python
 log_run("runs/20260925-125240_churn", experiment="churn")
 export_mlflow("latest", output="churn_mlflow")
 ```

@@ -3,6 +3,9 @@
 The folder it writes is self-contained: the model, pinned requirements (the same versions
 it was trained with, so the pickle loads cleanly), a small non-root Dockerfile with a
 health check, and a README with the build, run and call commands.
+
+With ``go=True`` the image holds a small Go server instead of Python. Docker compiles it from
+the source in ``plainml/goserver``, so nobody needs Go installed.
 """
 
 from __future__ import annotations
@@ -136,7 +139,9 @@ CMD ["plainml", "serve", "model.joblib", "--host", "0.0.0.0", "--port", "{port}"
 """
 
 
-def _readme(name: str, meta: dict[str, Any], port: int, image: str, card: bool) -> str:
+def _readme(
+    name: str, meta: dict[str, Any], port: int, image: str, card: bool, go: bool = False
+) -> str:
     forecast = meta.get("task") == "forecast"
     example = meta.get("example") or {}
     if forecast:
@@ -154,9 +159,27 @@ def _readme(name: str, meta: dict[str, Any], port: int, image: str, card: bool) 
     card_line = (
         f"- `{CARD_FILE}`: what the model does, how well, and its limitations\n" if card else ""
     )
+    docs, files = (
+        (
+            "",
+            f"""- `{GO_MODEL}`: the trained model as plain numbers, with made-up rows and the answers Python
+  gives for them. The server checks itself on those and won't start if it disagrees
+- `server/`: the server's source. Docker compiles it; with Go installed you can run it without
+  Docker: `cd server && go run . ../{GO_MODEL}`
+- `Dockerfile`: a non-root image holding only the server and the model""",
+        )
+        if go
+        else (
+            "\n- `GET /docs` has interactive documentation where you can try requests",
+            """- `model.joblib`: the trained model
+- `requirements.txt`: the exact library versions it was trained with; keep them, since
+  pickled models don't reliably load under other versions
+- `Dockerfile`: a slim, non-root image with a health check""",
+        )
+    )
     return f"""# {name}: {meta.get("model", "model")} predicting {target}
 
-Made by `plainml deploy`. This folder builds a Docker image that serves the model over HTTP.
+Made by `plainml deploy{" --go" if go else ""}`. This folder builds a Docker image that serves the model over HTTP.
 
 ## Build and run
 
@@ -174,15 +197,11 @@ Leave out `-e PLAINML_API_KEY=...` to serve without a key (only on a trusted net
 ```
 
 - `GET /` describes the model and the columns it expects
-- `GET /health` is the health check (no key needed)
-- `GET /docs` has interactive documentation where you can try requests
+- `GET /health` is the health check (no key needed){docs}
 
 ## Files
 
-- `model.joblib`: the trained model
-- `requirements.txt`: the exact library versions it was trained with; keep them, since
-  pickled models don't reliably load under other versions
-- `Dockerfile`: a slim, non-root image with a health check
+{files}
 {card_line}
 ## Deploying
 
@@ -192,6 +211,73 @@ secret environment variable, not in the image.
 """
 
 
+GO_SOURCE = Path(__file__).parent / "goserver"
+GO_MODEL = "model.plainml"
+
+
+def _go_dockerfile(port: int) -> str:
+    return f"""# Built by `plainml deploy --go`. Build:  docker build -t my-model .
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY server/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server .
+# The build stops here if the Go server's answers don't match Python's
+COPY {GO_MODEL} /
+RUN /server -check /{GO_MODEL}
+
+# Nothing but the server and the model: no Python, no shell, no operating system
+FROM scratch
+COPY --from=build /server /server
+COPY {GO_MODEL} /{GO_MODEL}
+USER 10001
+EXPOSE {port}
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \\
+    CMD ["/server", "-health", "-addr", ":{port}"]
+
+# Set PLAINML_API_KEY at `docker run` time to require an X-API-Key header on requests
+ENTRYPOINT ["/server"]
+CMD ["-addr", "0.0.0.0:{port}", "/{GO_MODEL}"]
+"""
+
+
+def _write_go(fitted: Any, meta: dict[str, Any], target: Path, port: int) -> None:
+    from plainml.portable import write_portable
+
+    write_portable(fitted, meta, target / GO_MODEL)
+    server = target / "server"
+    server.mkdir()
+    for source in [*sorted(GO_SOURCE.glob("*.go")), GO_SOURCE / "go.mod"]:
+        shutil.copy2(source, server / source.name)
+    (target / "Dockerfile").write_text(_go_dockerfile(port), encoding="utf-8")
+
+
+def _write_python(
+    fitted: Any, saved: dict[str, str], model_path: Path, target: Path, python: str, port: int
+) -> list[str]:
+    """Write the Python image's files. Returns its pinned requirements."""
+    wheels = target / "wheels"
+    wheels.mkdir()
+
+    lines, covered = requirements(fitted, saved)
+    header = ["# Pinned to the versions the model was trained with.", "--find-links ./wheels"]
+    if "torch" in covered:
+        header.append("--extra-index-url https://download.pytorch.org/whl/cpu  # CPU-only torch")
+    source = _local_plainml_source()
+    # installed from a checkout: ship a wheel so the image build doesn't need plainml on PyPI
+    if source is not None and not _build_wheel(source, wheels):
+        warn(
+            "Couldn't build a plainml wheel from your checkout; the image will install "
+            f"plainml {__version__} from PyPI instead."
+        )
+    (wheels / ".keep").write_text("", encoding="utf-8")
+    (target / "requirements.txt").write_text("\n".join([*header, *lines]) + "\n", encoding="utf-8")
+    shutil.copy2(model_path, target / "model.joblib")
+    (target / "Dockerfile").write_text(
+        _dockerfile(python, bool(covered & NEEDS_OPENMP), port), encoding="utf-8"
+    )
+    return lines
+
+
 def deploy(
     model: Any = "latest",
     *,
@@ -199,9 +285,15 @@ def deploy(
     out_dir: str | Path = DEFAULT_RUNS_DIR,
     port: int = 8000,
     python: str | None = None,
+    go: bool = False,
     verbose: bool = True,
 ) -> Path:
-    """Write a Docker build folder for ``model`` (a run, 'latest' or a .joblib path)."""
+    """Write a Docker build folder for ``model`` (a run, 'latest' or a .joblib path).
+
+    ``go`` serves it with a small Go program instead of Python (classification and regression).
+    """
+    if go and python:
+        raise PlainMLError("--python doesn't apply with --go: the image has no Python in it.")
     model_path = resolve_model_path(model, out_dir)
     run_dir = model_path.parent
     try:
@@ -223,43 +315,43 @@ def deploy(
             hint="Pass another folder with -o, or remove this one first.",
         )
     target.mkdir(parents=True, exist_ok=True)
-    wheels = target / "wheels"
-    wheels.mkdir()
-
-    lines, covered = requirements(fitted, saved)
-    header = ["# Pinned to the versions the model was trained with.", "--find-links ./wheels"]
-    if "torch" in covered:
-        header.append("--extra-index-url https://download.pytorch.org/whl/cpu  # CPU-only torch")
-    source = _local_plainml_source()
-    # installed from a checkout: ship a wheel so the image build doesn't need plainml on PyPI
-    if source is not None and not _build_wheel(source, wheels):
-        warn(
-            "Couldn't build a plainml wheel from your checkout; the image will install "
-            f"plainml {__version__} from PyPI instead."
-        )
-    (wheels / ".keep").write_text("", encoding="utf-8")
-    (target / "requirements.txt").write_text("\n".join([*header, *lines]) + "\n", encoding="utf-8")
-    shutil.copy2(model_path, target / "model.joblib")
+    if go:
+        try:
+            _write_go(fitted, meta, target, port)
+        except PlainMLError:
+            shutil.rmtree(target)  # it was empty before
+            raise
+        lines: list[str] = []
+    else:
+        lines = _write_python(fitted, saved, model_path, target, python, port)
     if (run_dir / CARD_FILE).is_file():
         shutil.copy2(run_dir / CARD_FILE, target / CARD_FILE)
     image = run_name.partition("_")[2].lower().replace("_", "-") or "plainml-model"
-    (target / "Dockerfile").write_text(
-        _dockerfile(python, bool(covered & NEEDS_OPENMP), port), encoding="utf-8"
-    )
     (target / ".dockerignore").write_text("*.md\n__pycache__/\n", encoding="utf-8")
     (target / "README.md").write_text(
-        _readme(run_name, meta, port, image, (target / CARD_FILE).is_file()), encoding="utf-8"
+        _readme(run_name, meta, port, image, (target / CARD_FILE).is_file(), go), encoding="utf-8"
     )
 
     if verbose:
         heading(f"Deployment folder for {esc(meta.get('model', 'the model'))}")
         success(f"Wrote {esc(target)}")
-        for name, what in (
-            ("Dockerfile", f"python:{python}-slim, non-root, health check on /health"),
-            ("requirements.txt", ", ".join(lines[1:5]) + (" …" if len(lines) > 5 else "")),
-            ("model.joblib", "the trained model"),
-            ("README.md", "how to build, run and call it"),
-        ):
+        contents = (
+            [
+                (
+                    "Dockerfile",
+                    "the Go server and the model, nothing else; health check on /health",
+                ),
+                ("server/", "the Go server's source, compiled by Docker"),
+                (GO_MODEL, "the trained model as plain numbers, with rows to check it by"),
+            ]
+            if go
+            else [
+                ("Dockerfile", f"python:{python}-slim, non-root, health check on /health"),
+                ("requirements.txt", ", ".join(lines[1:5]) + (" …" if len(lines) > 5 else "")),
+                ("model.joblib", "the trained model"),
+            ]
+        )
+        for name, what in [*contents, ("README.md", "how to build, run and call it")]:
             info(f"{name:<18}[muted]{esc(what)}[/]")
         note("Build and run it:")
         info(f"docker build -t {image} {esc(target)}")

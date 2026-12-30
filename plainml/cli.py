@@ -1204,21 +1204,28 @@ def serve(model: str, host: str, port: int, api_key: str | None, runs_dir: str) 
 )
 @click.option("--port", type=int, default=8000, show_default=True, help="Port to listen on.")
 @click.option("--python", "python_version", help="Python version for the image, e.g. 3.12.")
+@click.option(
+    "--go",
+    is_flag=True,
+    help="Serve it with a small Go program instead of Python: a far smaller image that starts "
+    "at once. For classification and regression.",
+)
 @click.option("--runs-dir", default="runs", show_default=True, help="Where runs are saved.")
 def deploy(
-    model: str, output: str | None, port: int, python_version: str | None, runs_dir: str
+    model: str, output: str | None, port: int, python_version: str | None, go: bool, runs_dir: str
 ) -> None:
     """Write a folder with a Dockerfile, pinned requirements and MODEL, ready to build.
 
     \b
     Example:
       plainml deploy latest
+      plainml deploy latest --go
       docker build -t churn deploy/20260101-120000_churn
       docker run -p 8000:8000 -e PLAINML_API_KEY=secret churn
     """
     from plainml.deploy import deploy as run_deploy
 
-    run_deploy(model, output=output, out_dir=runs_dir, port=port, python=python_version)
+    run_deploy(model, output=output, out_dir=runs_dir, port=port, python=python_version, go=go)
 
 
 @cli.command(short_help="Export a model to ONNX or MLflow format.")

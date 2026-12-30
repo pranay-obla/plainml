@@ -48,7 +48,7 @@ Press Ctrl-C once: plainml finishes with the models trained so far. Press it aga
 - `plainml serve MODEL` gives you a REST API. Add `--api-key` to require a key.
 - `plainml deploy MODEL` writes a Docker build folder for that API: pinned library versions, a non-root
   image and a health check. `docker build` it and run it anywhere containers run, with
-  `-e PLAINML_API_KEY=...`.
+  `-e PLAINML_API_KEY=...`. Add `--go` for a much smaller image that runs the model without Python.
 - In Python, `joblib.load("model.joblib").predict(dataframe)` works on raw rows.
 - For other languages, `plainml export MODEL` writes ONNX. `--format mlflow` saves it for an MLflow model
   registry.
