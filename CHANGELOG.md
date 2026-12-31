@@ -19,9 +19,9 @@
 - **Fixed: large tables could fill the computer's memory and freeze it.** Above 20,000 rows, plainml now
   estimates what each model needs. It trains fewer folds at once when memory is short, and skips a random
   forest that can't fit, saying how much it would need. It uses up to half the computer's memory; set
-  `PLAINML_MEMORY_GB` to change that. Found by the benchmark, on 416,188 rows with 355 classes. It also
-  lets go of the model it tested, and of the processes that trained the folds, before it trains the final
-  model.
+  `PLAINML_MEMORY_GB` to change that. Found by the benchmark, on 416,188 rows with 355 classes. Processes
+  that train folds are replaced when they hold on to a lot of memory, and plainml lets go of them, and of
+  the model it tested, before it trains the final one.
 - **Faster on text columns with few different values.** Numbers stored as text, such as "0" and "1", were
   converted one cell at a time. Each different value is now converted once, with the same result: one
   baseline fold on a table with 581,012 rows went from 29 to 4 seconds. The do-nothing baseline no longer

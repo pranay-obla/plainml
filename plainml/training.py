@@ -139,6 +139,7 @@ ENSEMBLE_SIZE = 3
 BIG_ROWS = 20_000  # above this, check that training fits in memory
 FORESTS = ("rf", "extratrees", "bagging")  # their trees grow with the rows, so they can get huge
 FOREST_SHARE = 1 / 3  # of the memory allowed for training: the most one forest may take
+KEPT_SHARE = 1 / 3  # of that memory: when workers hold more, the next model gets new ones
 CHOOSING_SHARE = 0.25  # of the time left after training: the most to spend choosing a mix
 GRACE_SECONDS = 5.0  # retraining this quick is always worth going over a time budget for
 FINISH_BY = 0.85  # of a time budget: retraining should be done, leaving time to explain and save
@@ -630,9 +631,11 @@ def _fit_fold(
     task: str,
     classes: Any,
     keep: bool,
-) -> tuple[dict[str, float], float, Any, float]:
-    """Fit on one fold: held-out scores, training score, predictions (if asked) and seconds to fit."""
+) -> tuple[dict[str, float], float, Any, float, float]:
+    """Fit on one fold: held-out scores, training score, predictions (if asked), seconds to fit
+    and the most memory this process has used."""
     from plainml.ensembling import fold_predictions
+    from plainml.resources import peak_memory
 
     with _quiet_warnings():
         model = clone(template)
@@ -647,7 +650,7 @@ def _fit_fold(
             X_train, y_train = _rows(X, some), _rows(y, some)
         train_score = scoring[main](model, X_train, y_train)
         predicted = fold_predictions(model, X_test, task, classes) if keep else None
-    return scores, train_score, predicted, seconds
+    return scores, train_score, predicted, seconds, peak_memory()
 
 
 def _summarize_scores(
@@ -695,11 +698,14 @@ def fold_jobs(ctx: Context, model_bytes: float = 0.0) -> int:
 
 
 def _stop_workers(ctx: Context) -> None:
-    """Stop the processes that trained the folds. Idle ones keep the memory of their last fold."""
+    """Stop the processes that trained the folds. They keep the memory of the models before."""
     if ctx.cv_jobs > 1 and len(ctx.X_train) >= BIG_ROWS:
-        from joblib.externals.loky import get_reusable_executor
+        from joblib.externals.loky import reusable_executor
 
-        get_reusable_executor().shutdown(wait=True)
+        # loky's own function would start a new pool if there's none, which joblib can't use
+        pool = getattr(reusable_executor, "_executor", None)
+        if pool is not None:
+            pool.shutdown(wait=True)
 
 
 def forest_size(ctx: Context, spec: ModelSpec) -> float:
@@ -728,17 +734,22 @@ class OutOfTime(Exception):
     """A model was stopped because the time budget ran out."""
 
 
+def _fold_options(ctx: Context, jobs: int) -> dict[str, Any]:
+    """Parallel's settings to train ``jobs`` folds at once, on large tables never in this process.
+
+    A budget can stop a fold in another process at once, but one in this process only when it ends.
+    This process would also keep the memory. pre_dispatch=1 trains one at a time in another one.
+    """
+    if jobs == 1 and ctx.cv_jobs > 1 and len(ctx.X_train) >= ESTIMATE_MIN_ROWS:
+        return {"n_jobs": 2, "pre_dispatch": 1, "batch_size": 1}
+    return {"n_jobs": jobs, "pre_dispatch": jobs, "batch_size": 1}
+
+
 def _run_folds(
     ctx: Context, candidate: Candidate, jobs: int, folds: list[Any], done: list[Candidate]
 ) -> list[Any]:
     """Train the folds, stopping when only enough time is left to retrain the best of ``done``."""
-    # a budget can stop folds in other processes at once, but one in this process only when it
-    # ends, so large tables always get other processes; pre_dispatch=1 trains one at a time there
-    alone = jobs == 1 and ctx.cv_jobs > 1 and len(ctx.X_train) >= ESTIMATE_MIN_ROWS
-    options: dict[str, Any] = (
-        {"n_jobs": 2, "pre_dispatch": 1} if alone else {"n_jobs": jobs, "pre_dispatch": jobs}
-    )
-    parallel = Parallel(return_as="generator", batch_size=1, **options)
+    parallel = Parallel(return_as="generator", **_fold_options(ctx, jobs))
     start = time.perf_counter()
     results: list[Any] = []
     running = parallel(folds)
@@ -773,6 +784,7 @@ def cross_validate_candidate(
     can't finish in time.
     """
     from plainml.ensembling import fold_classes
+    from plainml.resources import memory_limit
 
     scoring = {key: SafeScorer(metric.scorer()) for key, metric in ctx.metrics.items()}
     keep = keep_predictions and ctx.task in (CLASSIFICATION, REGRESSION)
@@ -800,9 +812,12 @@ def cross_validate_candidate(
     if done and ctx.options.time_budget:
         results = _run_folds(ctx, candidate, jobs, folds, done)
     else:
-        results = Parallel(n_jobs=jobs)(folds)
+        results = Parallel(**_fold_options(ctx, jobs))(folds)
     candidate.seconds = time.perf_counter() - start
     candidate.fit_seconds = float(np.mean([r[3] for r in results]))
+    peak = max(r[4] for r in results)
+    if not peak or jobs * peak > KEPT_SHARE * memory_limit():
+        _stop_workers(ctx)
     _summarize_scores(ctx, candidate, [r[0] for r in results], [r[1] for r in results])
     predictions = [r[2] for r in results]
     if keep and all(p is not None for p in predictions):

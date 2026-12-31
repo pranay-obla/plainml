@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -213,11 +215,35 @@ def test_boosted_models_train_first_when_time_is_short() -> None:
 
 
 def test_workers_stop_before_the_final_model_trains() -> None:
-    from joblib.externals.loky import get_reusable_executor
+    from joblib.externals.loky import reusable_executor
 
     ctx = context(big_table(), n_jobs=2, cv=2, models=["tree"])
     training.run_candidates(ctx, [REGISTRY["tree"]])
-    assert not get_reusable_executor()._processes  # a new pool, with nothing left running
+    pool = reusable_executor._executor
+    assert pool is not None and pool._flags.shutdown and not pool._processes
+
+
+def test_workers_that_hold_much_memory_are_replaced(monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = context(big_table(), n_jobs=2, cv=2)
+    stops: list[int] = []
+    monkeypatch.setattr(training, "_stop_workers", lambda ctx: stops.append(1))
+    candidate = training.Candidate("tree", "x")
+    candidate.template = training.build_estimator(ctx, REGISTRY["tree"])
+    monkeypatch.setenv("PLAINML_MEMORY_GB", "1000")
+    training.cross_validate_candidate(ctx, candidate)
+    assert len(stops) == (sys.platform == "win32")  # Windows can't say, so it always replaces them
+    monkeypatch.setenv("PLAINML_MEMORY_GB", "0.01")
+    training.cross_validate_candidate(ctx, candidate)
+    assert len(stops) == 1 + (sys.platform == "win32")
+
+
+def test_one_fold_at_a_time_still_trains_in_another_process() -> None:
+    ctx = context(big_table(), n_jobs=2, cv=2)
+    assert ctx.cv_jobs == 2
+    here = training.Parallel(**training._fold_options(ctx, 1))(
+        delayed(os.getpid)() for _ in range(3)
+    )
+    assert os.getpid() not in here
 
 
 def test_baseline_scores_the_same_without_preparing_the_columns() -> None:
