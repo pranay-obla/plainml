@@ -19,7 +19,7 @@ import shutil
 import sys
 import time
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import datetime
@@ -734,7 +734,9 @@ class OutOfTime(Exception):
     """A model was stopped because the time budget ran out."""
 
 
-def _each_fold(ctx: Context, parallel: Any, jobs: int, folds: list[Any]) -> Iterator[Any]:
+def _each_fold(
+    ctx: Context, parallel: Any, jobs: int, folds: list[Any]
+) -> Generator[Any, None, None]:
     """Train the folds ``jobs`` at a time, on large tables never in this process.
 
     A budget can stop a fold in another process at once, but one in this process only when it ends.
