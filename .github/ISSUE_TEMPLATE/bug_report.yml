@@ -29,6 +29,6 @@ body:
     attributes:
       label: Versions
       description: "`plainml --version`, your Python version and your operating system."
-      placeholder: plainml 1.2.0, Python 3.12, macOS 15
+      placeholder: plainml 1.2.1, Python 3.12, macOS 15
     validations:
       required: true

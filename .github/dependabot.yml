@@ -1,0 +1,19 @@
+# Once a month, one pull request for the GitHub Actions and one for the website's packages.
+# The Python requirements only set a minimum, and CI tests their newest versions every Monday.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    groups:
+      website:
+        patterns: ["*"]
+        update-types: [minor, patch]

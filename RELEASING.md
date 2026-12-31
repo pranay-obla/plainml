@@ -28,6 +28,8 @@ anywhere.
 
 1. Update the version in `plainml/__init__.py` (for example `__version__ = "1.0.1"`). The package reads its version
    from there.
+   Change it in `frontend/package.json`, `frontend/package-lock.json` (twice, at the top) and `CITATION.cff` (with the
+   release date) too. A test fails if they differ.
 2. In `CHANGELOG.md`, give the release a date and list what changed. Set `PLAINML_VERSION` in
    `hosting/docker/Dockerfile` to the new version. The README is shown on PyPI and can't be changed there after the
    release, so check it too.

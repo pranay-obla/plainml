@@ -120,6 +120,7 @@ export function Footer() {
           <a href="https://github.com/pranay-obla/plainml">GitHub</a>
           <a href="https://pypi.org/project/plainml/">PyPI</a>
           <a href="https://github.com/pranay-obla/plainml/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="/licenses.txt">Licences</a>
         </nav>
       </div>
     </footer>

@@ -289,6 +289,9 @@ export default function Home() {
               <li>
                 <a href="/predict/">Predict with a saved model</a>
               </li>
+              <li>
+                <a href="/licenses.txt">Fonts and libraries used</a>
+              </li>
             </ul>
             <p>MIT licence. Product names and logos belong to their owners.</p>
           </div>

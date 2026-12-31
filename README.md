@@ -552,8 +552,10 @@ for feature selection.
 
 ## Development
 
-Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug and what a
-pull request needs. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/pranay-obla/plainml/blob/main/CONTRIBUTING.md)
+explains how to report a bug and what a pull request needs. Everyone taking part follows the
+[code of conduct](https://github.com/pranay-obla/plainml/blob/main/CODE_OF_CONDUCT.md). For help using plainml, see
+[SUPPORT.md](https://github.com/pranay-obla/plainml/blob/main/SUPPORT.md).
 
 ```bash
 git clone https://github.com/pranay-obla/plainml && cd plainml
@@ -610,6 +612,10 @@ plainml grew out of [curdrice](https://github.com/AlmondBox-3996/curdrice), a ha
 [@hrishitb](https://www.github.com/Hrishit-B), [@pranayobla](https://www.github.com/pranay-obla),
 [@shrihari808](https://www.github.com/shrihari808) and [@ankitthomas](https://www.github.com/AlmondBox-3996).
 
+Everyone who has added code is on the [contributors page](https://github.com/pranay-obla/plainml/graphs/contributors).
+To cite plainml, use **Cite this repository** on GitHub, which reads
+[CITATION.cff](https://github.com/pranay-obla/plainml/blob/main/CITATION.cff).
+
 ## Acknowledgements
 
 Built on [scikit-learn](https://scikit-learn.org/), [pandas](https://pandas.pydata.org/),
@@ -621,4 +627,6 @@ Built on [scikit-learn](https://scikit-learn.org/), [pandas](https://pandas.pyda
 [skl2onnx](https://onnx.ai/sklearn-onnx/), [holidays](https://github.com/vacanza/holidays) and
 [MLflow](https://mlflow.org/).
 
-[MIT licensed](https://github.com/pranay-obla/plainml/blob/main/LICENSE).
+[MIT licensed](https://github.com/pranay-obla/plainml/blob/main/LICENSE). The website, which ships inside the package, also contains
+fonts and JavaScript libraries by others. Their licences are in [licenses.txt](https://plainml.vercel.app/licenses.txt),
+which comes with every copy.

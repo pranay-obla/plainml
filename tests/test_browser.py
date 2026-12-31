@@ -147,3 +147,5 @@ def test_website_version_matches_the_package() -> None:
     assert package["version"] == plainml.__version__, "bump frontend/package.json with the release"
     lock = json.loads((root / "frontend" / "package-lock.json").read_text(encoding="utf-8"))
     assert lock["version"] == lock["packages"][""]["version"] == plainml.__version__
+    citation = (root / "CITATION.cff").read_text(encoding="utf-8")
+    assert f"\nversion: {plainml.__version__}\n" in citation, "bump CITATION.cff with the release"

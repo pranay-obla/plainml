@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1 (December 31, 2026)
+
+- **Fixed: the package didn't include the licences of the website's fonts and libraries.** The built website inside
+  the package contains three fonts and JavaScript by others (React, Next.js, three.js and more), whose licences
+  ask for their text to come along. `npm run build` now collects them in `licenses.txt`. It ships in the package and
+  is linked at the bottom of the website.
+- A code of conduct, a support page that says where to ask what, and a citation file (**Cite this repository** on
+  GitHub).
+- The README's link to the contributing guide now works on PyPI too.
+- Models, results and commands are the same as in 1.2.0.
+
 ## 1.2.0 (December 31, 2026)
 
 - **A weighted ensemble replaces the average of the top three.** Every model's predictions on the rows it
