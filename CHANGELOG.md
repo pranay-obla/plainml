@@ -1,5 +1,54 @@
 # Changelog
 
+## 1.2.0 (December 31, 2026)
+
+- **A weighted ensemble replaces the average of the top three.** Every model's predictions on the rows it
+  didn't train on are kept, and the best models (up to ten) are mixed one at a time, always adding the one
+  that helps most: greedy ensemble selection, as AutoGluon does it. The leaderboard shows each model's
+  share. The mix is scored from the kept predictions, so it costs almost no extra training time.
+- **`plainml deploy --go`: a Docker image without Python.** A small Go server answers the same API with the
+  same predictions, from a model file of plain numbers instead of a pickle. It checks itself against
+  Python's answers when the image is built and every time it starts. For classification and regression;
+  Docker compiles it, so Go doesn't need to be installed.
+- **TabPFN**, with the new `tabpfn` extra: a network pretrained on millions of made-up tables, often the
+  most accurate model on small ones. plainml uses TabPFN-2, whose weights need no account. It runs on up to
+  10,000 rows and 10 classes, and needs a GPU above 1,000 rows. Built with PriorLabs-TabPFN.
+- **Fixed: a segmentation fault on macOS** when PyTorch ran before LightGBM or XGBoost in the same process,
+  which could happen on the website after a run with the PyTorch network. Each brings its own OpenMP;
+  plainml now runs the boosters' once first, after which any order is safe.
+- **Fixed: large tables could fill the computer's memory and freeze it.** Above 20,000 rows, plainml now
+  estimates what each model needs. It trains fewer folds at once when memory is short, and skips a random
+  forest that can't fit, saying how much it would need. It uses up to half the computer's memory; set
+  `PLAINML_MEMORY_GB` to change that. Found by the benchmark, on 416,188 rows with 355 classes. Processes
+  that train folds are replaced when they hold on to a lot of memory, and plainml lets go of them, and of
+  the model it tested, before it trains the final one.
+- **Faster on text columns with few different values.** Numbers stored as text, such as "0" and "1", were
+  converted one cell at a time. Each different value is now converted once, with the same result: one
+  baseline fold on a table with 581,012 rows went from 29 to 4 seconds. The do-nothing baseline no longer
+  prepares columns it never looks at.
+- **With `--time-budget`, tables of 4,000 training rows or more start with the boosted models** (histogram
+  gradient boosting, XGBoost, LightGBM, CatBoost), which usually win there. Simple models come next, and
+  the slowest last.
+- **Fixed: `--time-budget` could be overrun by minutes on large tables.** A model still training when time
+  runs out is now stopped, and the budget leaves time for retraining, explaining and saving. With many
+  classes, just testing how slow each model is could use up most of the budget; that now takes seconds.
+  Ensembles were retrained on a single core, and now use them all. At least one model is always trained,
+  however short the budget.
+- **Imbalanced classes are only weighted when that helps the metric:** F1 (the default), balanced accuracy,
+  precision and recall. For log loss, ROC AUC and accuracy, `--balance auto` now leaves the weights out: on
+  23 imbalanced tables they made log loss worse on 20, ROC AUC on 19 and accuracy on 21. `--balance weights`
+  still forces them.
+- Feature importance stays quick for slow models: it uses fewer rows and repeats when one prediction takes
+  seconds.
+- A benchmark against AutoGluon, CatBoost and LightGBM on 65 OpenML tasks: 38 with up to 20,000 rows and 27 with
+  up to a million. The code to rerun it is in `benchmarks/` and the results, losses included, in
+  `docs/benchmark.md`. On the median one of the 38 smaller tables, 1.2.0 gets 99.1% of the improvement that
+  AutoGluon's best preset makes over a do-nothing baseline, up from 97.9% for 1.1.2.
+- **The documentation says much more.** The README, every page of the docs and the command help were rewritten
+  with the rules and limits plainml uses (when a column counts as a number, date or ID, which models are skipped
+  and why, how time and memory are shared out), the environment variables it reads, and what it isn't good at.
+- CONTRIBUTING.md, issue and pull request templates, and a security policy.
+
 ## 1.1.2 (December 15, 2026)
 
 - **Honest scores when rows belong together.** Two new `plainml train` options, also in config files, the
@@ -130,7 +179,7 @@
   - Every task works, including LightGBM and XGBoost.
   - `vercel.json` publishes it with the documentation (docs under `/docs`), and it also works as a free
     Hugging Face Static Space.
-- **Live at [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app)**, with the documentation at `/docs`. The package's
+- **Live at [plainml.vercel.app](https://plainml.vercel.app)**, with the documentation at `/docs`. The package's
   home page and documentation links now point there.
 - **Fix:** progress bars no longer need a background thread, which browsers don't allow.
 - **CI** now tests every Python from 3.10 to 3.14 on Linux, macOS and Windows (15 combinations).

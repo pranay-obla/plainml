@@ -1,0 +1,306 @@
+[
+ {
+  "task": 359950,
+  "name": "boston",
+  "kind": "regression",
+  "rows": 506,
+  "columns": 14,
+  "classes": 0
+ },
+ {
+  "task": 359931,
+  "name": "sensory",
+  "kind": "regression",
+  "rows": 576,
+  "columns": 12,
+  "classes": 0
+ },
+ {
+  "task": 146818,
+  "name": "Australian",
+  "kind": "classification",
+  "rows": 690,
+  "columns": 15,
+  "classes": 2
+ },
+ {
+  "task": 359954,
+  "name": "eucalyptus",
+  "kind": "classification",
+  "rows": 736,
+  "columns": 20,
+  "classes": 5
+ },
+ {
+  "task": 359955,
+  "name": "blood-transfusion-service-center",
+  "kind": "classification",
+  "rows": 748,
+  "columns": 5,
+  "classes": 2
+ },
+ {
+  "task": 190146,
+  "name": "vehicle",
+  "kind": "classification",
+  "rows": 846,
+  "columns": 19,
+  "classes": 4
+ },
+ {
+  "task": 168757,
+  "name": "credit-g",
+  "kind": "classification",
+  "rows": 1000,
+  "columns": 21,
+  "classes": 2
+ },
+ {
+  "task": 359956,
+  "name": "qsar-biodeg",
+  "kind": "classification",
+  "rows": 1055,
+  "columns": 42,
+  "classes": 2
+ },
+ {
+  "task": 359932,
+  "name": "socmob",
+  "kind": "regression",
+  "rows": 1156,
+  "columns": 6,
+  "classes": 0
+ },
+ {
+  "task": 167210,
+  "name": "Moneyball",
+  "kind": "regression",
+  "rows": 1232,
+  "columns": 15,
+  "classes": 0
+ },
+ {
+  "task": 359958,
+  "name": "pc4",
+  "kind": "classification",
+  "rows": 1458,
+  "columns": 38,
+  "classes": 2
+ },
+ {
+  "task": 359951,
+  "name": "house_prices_nominal",
+  "kind": "regression",
+  "rows": 1460,
+  "columns": 80,
+  "classes": 0
+ },
+ {
+  "task": 359959,
+  "name": "cmc",
+  "kind": "classification",
+  "rows": 1473,
+  "columns": 10,
+  "classes": 3
+ },
+ {
+  "task": 2073,
+  "name": "yeast",
+  "kind": "classification",
+  "rows": 1484,
+  "columns": 9,
+  "classes": 10
+ },
+ {
+  "task": 359960,
+  "name": "car",
+  "kind": "classification",
+  "rows": 1728,
+  "columns": 7,
+  "classes": 4
+ },
+ {
+  "task": 168784,
+  "name": "steel-plates-fault",
+  "kind": "classification",
+  "rows": 1941,
+  "columns": 28,
+  "classes": 7
+ },
+ {
+  "task": 359962,
+  "name": "kc1",
+  "kind": "classification",
+  "rows": 2109,
+  "columns": 22,
+  "classes": 2
+ },
+ {
+  "task": 359930,
+  "name": "quake",
+  "kind": "regression",
+  "rows": 2178,
+  "columns": 4,
+  "classes": 0
+ },
+ {
+  "task": 359963,
+  "name": "segment",
+  "kind": "classification",
+  "rows": 2310,
+  "columns": 20,
+  "classes": 7
+ },
+ {
+  "task": 190137,
+  "name": "ozone-level-8hr",
+  "kind": "classification",
+  "rows": 2534,
+  "columns": 73,
+  "classes": 2
+ },
+ {
+  "task": 359933,
+  "name": "space_ga",
+  "kind": "regression",
+  "rows": 3107,
+  "columns": 7,
+  "classes": 0
+ },
+ {
+  "task": 359965,
+  "name": "kr-vs-kp",
+  "kind": "classification",
+  "rows": 3196,
+  "columns": 37,
+  "classes": 2
+ },
+ {
+  "task": 190411,
+  "name": "ada",
+  "kind": "classification",
+  "rows": 4147,
+  "columns": 49,
+  "classes": 2
+ },
+ {
+  "task": 359944,
+  "name": "abalone",
+  "kind": "regression",
+  "rows": 4177,
+  "columns": 9,
+  "classes": 0
+ },
+ {
+  "task": 146820,
+  "name": "wilt",
+  "kind": "classification",
+  "rows": 4839,
+  "columns": 6,
+  "classes": 2
+ },
+ {
+  "task": 359974,
+  "name": "wine-quality-white",
+  "kind": "classification",
+  "rows": 4898,
+  "columns": 12,
+  "classes": 7
+ },
+ {
+  "task": 359968,
+  "name": "churn",
+  "kind": "classification",
+  "rows": 5000,
+  "columns": 21,
+  "classes": 2
+ },
+ {
+  "task": 359975,
+  "name": "Satellite",
+  "kind": "classification",
+  "rows": 5100,
+  "columns": 37,
+  "classes": 2
+ },
+ {
+  "task": 359972,
+  "name": "sylvine",
+  "kind": "classification",
+  "rows": 5124,
+  "columns": 21,
+  "classes": 2
+ },
+ {
+  "task": 168350,
+  "name": "phoneme",
+  "kind": "classification",
+  "rows": 5404,
+  "columns": 6,
+  "classes": 2
+ },
+ {
+  "task": 359969,
+  "name": "first-order-theorem-proving",
+  "kind": "classification",
+  "rows": 6118,
+  "columns": 52,
+  "classes": 6
+ },
+ {
+  "task": 359935,
+  "name": "wine_quality",
+  "kind": "regression",
+  "rows": 6497,
+  "columns": 12,
+  "classes": 0
+ },
+ {
+  "task": 359942,
+  "name": "colleges",
+  "kind": "regression",
+  "rows": 7063,
+  "columns": 45,
+  "classes": 0
+ },
+ {
+  "task": 359970,
+  "name": "GesturePhaseSegmentationProcessed",
+  "kind": "classification",
+  "rows": 9873,
+  "columns": 33,
+  "classes": 5
+ },
+ {
+  "task": 359938,
+  "name": "Brazilian_houses",
+  "kind": "regression",
+  "rows": 10692,
+  "columns": 13,
+  "classes": 0
+ },
+ {
+  "task": 359971,
+  "name": "PhishingWebsites",
+  "kind": "classification",
+  "rows": 11055,
+  "columns": 31,
+  "classes": 2
+ },
+ {
+  "task": 359946,
+  "name": "pol",
+  "kind": "regression",
+  "rows": 15000,
+  "columns": 49,
+  "classes": 0
+ },
+ {
+  "task": 359936,
+  "name": "elevators",
+  "kind": "regression",
+  "rows": 16599,
+  "columns": 19,
+  "classes": 0
+ }
+]

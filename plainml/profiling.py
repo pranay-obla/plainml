@@ -324,7 +324,7 @@ def build_profile(
                     Issue(
                         "warn",
                         f"The classes are imbalanced ({shares}).",
-                        hint="plainml weights the rare classes automatically; see --balance for options.",
+                        hint="plainml weights the rare classes when that helps your metric; see --balance for options.",
                         code="imbalance",
                     )
                 )

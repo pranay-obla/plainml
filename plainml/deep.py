@@ -23,10 +23,17 @@ from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
+from plainml.errors import warm_up_openmp
+
 
 def _torch() -> Any:
+    """PyTorch, made safe to use next to LightGBM and XGBoost. Every use of torch goes through here."""
+    warm_up_openmp()
     import torch
 
+    # One CPU thread: after LightGBM or XGBoost have run (each with its own OpenMP), PyTorch's thread
+    # pool deadlocks on macOS. Its networks here are small, and TabPFN's heavy work runs on the GPU.
+    torch.set_num_threads(int(os.environ.get("PLAINML_TORCH_THREADS", "1")))
     return torch
 
 
@@ -84,9 +91,6 @@ class _TorchBase(BaseEstimator):
     # subclasses define: _outputs(), _targets(y), _loss(), _stratify(y)
     def _train(self, X: np.ndarray, targets: np.ndarray, stratify: np.ndarray | None) -> None:
         torch = _torch()
-        # One thread: these networks are small, and PyTorch's OpenMP thread pool can deadlock
-        # when LightGBM or XGBoost (which ship their own OpenMP) were used in the same process.
-        torch.set_num_threads(int(os.environ.get("PLAINML_TORCH_THREADS", "1")))
         torch.manual_seed(self.random_state)
         device = _device()
         X = np.asarray(X, dtype=np.float32)
@@ -148,7 +152,6 @@ class _TorchBase(BaseEstimator):
 
     def _forward(self, X: Any) -> np.ndarray:
         torch = _torch()
-        torch.set_num_threads(int(os.environ.get("PLAINML_TORCH_THREADS", "1")))
         with torch.no_grad():
             tensor = torch.from_numpy(np.asarray(X, dtype=np.float32))
             return self.network_(tensor).numpy()

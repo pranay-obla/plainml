@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import importlib
 import importlib.util
@@ -73,6 +74,7 @@ EXTRAS = {
     "polars": "fast",
     "sklearn_extra": "cluster",
     "torch": "torch",
+    "tabpfn": "tabpfn",
     "holidays": "forecast",
     "mlflow": "mlflow",
     "multipart": "web",
@@ -88,6 +90,37 @@ def install_hint(module: str) -> str:
 
 def is_installed(module: str) -> bool:
     return importlib.util.find_spec(module) is not None
+
+
+_openmp_ready = False
+
+
+def warm_up_openmp() -> None:
+    """Run LightGBM and XGBoost once before PyTorch computes anything in this process.
+
+    Each ships its own OpenMP runtime. On macOS, if PyTorch's runs first, LightGBM or XGBoost later
+    crash the whole process (a segmentation fault). Once theirs has run, every order works. Importing
+    them first isn't enough. Call this before using torch, or anything built on it, like tabpfn.
+    """
+    global _openmp_ready
+    if _openmp_ready:
+        return
+    _openmp_ready = True
+    import numpy as np
+
+    X = np.random.default_rng(0).normal(size=(40, 2))
+    y = np.arange(40) % 2
+    # a broken install only matters if that model is used
+    if is_installed("lightgbm"):
+        with contextlib.suppress(Exception):
+            import lightgbm
+
+            lightgbm.LGBMClassifier(n_estimators=1, verbose=-1).fit(X, y)
+    if is_installed("xgboost"):
+        with contextlib.suppress(Exception):
+            import xgboost
+
+            xgboost.XGBClassifier(n_estimators=1).fit(X, y)
 
 
 def require(module: str, feature: str) -> ModuleType:

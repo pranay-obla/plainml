@@ -105,6 +105,7 @@ def environment() -> dict[str, Any]:
         "catboost",
         "imbalanced-learn",
         "torch",
+        "tabpfn",
         "optuna",
         "shap",
     ):

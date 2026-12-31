@@ -188,3 +188,36 @@ def test_catboost_can_win_with_three_classes(iris_csv: Path, numeric_labels: boo
     assert out["confidence"].between(0, 1).all()
     explained = plainml.explain(result.run_dir, frame, row=0)
     assert explained.row_headline.startswith(f"Predicted '{frame['species'][0]}' with")
+
+
+def test_importance_stays_quick_for_slow_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A model that takes seconds per prediction (TabPFN) used to make importance take many minutes."""
+    import time
+
+    from sklearn.base import BaseEstimator, ClassifierMixin
+
+    from plainml import explaining
+    from plainml.metrics import metrics_for
+
+    calls: list[int] = []
+
+    class Slow(ClassifierMixin, BaseEstimator):
+        classes_ = np.array([0, 1])
+
+        def fit(self, X: Any, y: Any) -> Any:
+            return self
+
+        def predict(self, X: Any) -> np.ndarray:
+            calls.append(len(X))
+            time.sleep(0.01)
+            return (np.asarray(X)[:, 0] > 0).astype(int)
+
+    monkeypatch.setattr(explaining, "IMPORTANCE_SECONDS", 0.1)
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(3000, 8)), columns=list("abcdefgh"))
+    y = (X["a"] > 0).astype(int)
+    metric = metrics_for("classification", n_classes=2)["accuracy"]
+    table = explaining.permutation_table(Slow(), X, y, metric)
+    assert table.iloc[0]["feature"] == "a"
+    # one timing call, one baseline, then two repeats per column, all on fewer rows
+    assert len(calls) <= 2 + 8 * 2 and max(calls[1:]) < 2000

@@ -116,7 +116,7 @@ export function Footer() {
           .
         </span>
         <nav aria-label="More">
-          <a href="https://plainml-tpua.vercel.app/docs/">Docs</a>
+          <a href="https://plainml.vercel.app/docs/">Docs</a>
           <a href="https://github.com/pranay-obla/plainml">GitHub</a>
           <a href="https://pypi.org/project/plainml/">PyPI</a>
           <a href="https://github.com/pranay-obla/plainml/blob/main/CHANGELOG.md">Changelog</a>

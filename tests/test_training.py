@@ -91,6 +91,15 @@ def test_imbalanced_uses_weights_and_threshold(imbalanced_csv: Path) -> None:
     assert info["threshold"] is not None
 
 
+def test_imbalanced_without_weights_for_probability_metrics(imbalanced_csv: Path) -> None:
+    result = plainml.train(
+        imbalanced_csv, target="fraud", metric="log_loss", models=["linear"], cv=3, verbose=False
+    )
+    info = load_run(result.run_dir).info
+    assert info["balance"] == "none"
+    assert info["threshold"] is None
+
+
 def test_smote(imbalanced_csv: Path) -> None:
     pytest.importorskip("imblearn")
     result = plainml.train(

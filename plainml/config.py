@@ -65,13 +65,13 @@ test_size: 0.2          # share of rows held out for the final test
 # group: customer_id    # rows come in sets: keep each together and test on unseen ones
 # time: date            # rows build up over time: test on the latest ones
 seed: 42                # random seed, for reproducible results
-# time_budget: 10m      # stop starting new models after this long
+# time_budget: 10m      # finish within about this long
 balance: auto           # auto | none | weights | smote (classification only)
 # calibrate: true       # make predicted probabilities honest (classification only)
 # log_target: true      # model log(target): helps with skewed amounts like prices
 # drop: [customer_id]   # columns to ignore
 # keep: [zip_code]      # columns to use even if they look like IDs
-ensemble: true          # also try averaging the top 3 models
+ensemble: true          # also try a weighted mix of the best models
 report: true            # write report.html
 # private: true         # keep raw data values out of the report and saved files
 # mlflow: true          # also log the run to MLflow

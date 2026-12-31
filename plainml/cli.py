@@ -251,7 +251,7 @@ Examples:
 @click.option(
     "--time-budget",
     metavar="DURATION",
-    help="Stop starting new models after this long, e.g. 90s, 5m, 1h.",
+    help="Finish within about this long, e.g. 90s, 5m, 1h: models that would take too long are skipped or stopped.",
 )
 @click.option(
     "--balance",
@@ -281,7 +281,7 @@ Examples:
 @click.option(
     "--ensemble/--no-ensemble",
     default=None,
-    help="Also try averaging the top 3 models.  [default: on]",
+    help="Also try a weighted mix of the best models.  [default: on]",
 )
 @click.option(
     "--refit/--no-refit",
@@ -333,6 +333,10 @@ def train(
     """Train many models, rank them with cross-validation, and save the best one.
 
     DATA is a CSV/Excel/Parquet/JSON file, a URL, or a database URL.
+
+    Blanks, text, dates and categories are prepared for you. 20% of rows are held out to test
+    the winner, which is then explained, retrained on every row and saved in a new folder in
+    'runs' with an HTML report and a model card.
     """
     from plainml.training import train as run_train
 
@@ -447,6 +451,9 @@ def profile(
 ) -> None:
     """Show each column's type, gaps and values, plus warnings (imbalance, leaks, IDs...).
 
+    Nothing is trained or changed. Use it to see how plainml understands your columns, and
+    which ones it would leave out.
+
     \b
     Examples:
       plainml profile sales.csv
@@ -519,6 +526,9 @@ def clean(
 ) -> None:
     """Standardise blanks, fix numbers stored as text, parse dates, remove duplicates and more.
 
+    Your file isn't touched: the result goes to a new one, and every change is listed. You don't
+    need this before 'train', which prepares the data itself.
+
     \b
     Examples:
       plainml clean raw.csv -o clean.csv
@@ -584,6 +594,9 @@ def predict(
     **load: Any,
 ) -> None:
     """Predict with MODEL: a .joblib file, a run folder, part of a run name, or 'latest'.
+
+    DATA needs the columns the model was trained on. Missing ones are treated as blank, with a
+    warning, and extra ones are kept in the output. Forecast models don't need DATA.
 
     \b
     Examples:
@@ -738,7 +751,11 @@ def drift(
 @click.option("--open/--no-open", "open_report", default=True, show_default=True)
 @click.option("--runs-dir", default="runs", show_default=True, help="Where runs are saved.")
 def report(run: str, open_report: bool, runs_dir: str) -> None:
-    """Regenerate report.html for RUN ('latest', a folder, or part of a run name)."""
+    """Regenerate report.html for RUN ('latest', a folder, or part of a run name).
+
+    Useful after upgrading plainml, or if the report was skipped with --no-report. The model
+    isn't retrained.
+    """
     from plainml.report import write_report
     from plainml.runs import resolve_run
 
@@ -782,7 +799,8 @@ def tune(
 ) -> None:
     """Tune the best models from a run (default: latest), or models on a data file.
 
-    Uses Optuna when installed (pip install "plainml[tune]"), otherwise random search.
+    Uses Optuna when installed (pip install "plainml[tune]"), otherwise random search. The
+    default settings are scored on the same folds, and win if tuning doesn't help.
 
     \b
     Examples:
@@ -983,6 +1001,10 @@ def cluster(
 ) -> None:
     """Find natural groups (segments) in DATA and describe what makes each one different.
 
+    Tries several algorithms and numbers of groups, and keeps the clearest separation. Groups
+    are numbered from the largest; -1 means a row fits none. Assign new rows to the same groups
+    with 'plainml predict'.
+
     \b
     Examples:
       plainml cluster customers.csv
@@ -1043,6 +1065,9 @@ def anomaly(
     **load: Any,
 ) -> None:
     """Score every row by how unusual it is and explain what's odd about the top ones.
+
+    Several detectors are averaged into a score from 0 to 1, and the most unusual 5% of rows are
+    flagged. Change that share with --contamination, or mark known cases with --label.
 
     \b
     Examples:
@@ -1128,6 +1153,10 @@ def forecast(
 ) -> None:
     """Backtest several forecasting models on DATA's history and forecast the future.
 
+    Each model forecasts past periods it hasn't seen, beside two simple rules ("same as last
+    period" and "same as last season"). The most accurate one makes the forecast, with an 80%
+    range.
+
     Rows dated after the last known target value are read as plans for --inputs,
     so a promo calendar can sit in the same file as the history.
 
@@ -1183,6 +1212,9 @@ def forecast(
 def serve(model: str, host: str, port: int, api_key: str | None, runs_dir: str) -> None:
     """Start a prediction API for MODEL, with interactive docs at /docs.
 
+    Answers POST /predict (or POST /forecast), GET / (what the model expects) and GET /health.
+    Only this machine can reach it unless you pass --host.
+
     \b
     Example:
       plainml serve latest --port 8000
@@ -1204,21 +1236,28 @@ def serve(model: str, host: str, port: int, api_key: str | None, runs_dir: str) 
 )
 @click.option("--port", type=int, default=8000, show_default=True, help="Port to listen on.")
 @click.option("--python", "python_version", help="Python version for the image, e.g. 3.12.")
+@click.option(
+    "--go",
+    is_flag=True,
+    help="Serve it with a small Go program instead of Python: a far smaller image that starts "
+    "at once. For classification and regression.",
+)
 @click.option("--runs-dir", default="runs", show_default=True, help="Where runs are saved.")
 def deploy(
-    model: str, output: str | None, port: int, python_version: str | None, runs_dir: str
+    model: str, output: str | None, port: int, python_version: str | None, go: bool, runs_dir: str
 ) -> None:
     """Write a folder with a Dockerfile, pinned requirements and MODEL, ready to build.
 
     \b
     Example:
       plainml deploy latest
+      plainml deploy latest --go
       docker build -t churn deploy/20260101-120000_churn
       docker run -p 8000:8000 -e PLAINML_API_KEY=secret churn
     """
     from plainml.deploy import deploy as run_deploy
 
-    run_deploy(model, output=output, out_dir=runs_dir, port=port, python=python_version)
+    run_deploy(model, output=output, out_dir=runs_dir, port=port, python=python_version, go=go)
 
 
 @cli.command(short_help="Export a model to ONNX or MLflow format.")
@@ -1381,6 +1420,9 @@ def runs(
 ) -> None:
     """List saved runs, newest last.
 
+    With --prune, deletes old ones instead. Given both --keep and --older-than, a run is deleted
+    only if it's outside the newest N and older than that age.
+
     \b
     Examples:
       plainml runs
@@ -1535,7 +1577,10 @@ def compare(run_refs: tuple[str, ...], runs_dir: str) -> None:
     "--task", type=click.Choice(["classification", "regression"]), help="Only models for this task."
 )
 def models_command(task: str | None) -> None:
-    """Show every model, which tasks it supports, and whether it's installed."""
+    """Show every model, which tasks it supports, and whether it's installed.
+
+    The names listed here are the ones --models and --exclude take.
+    """
     from rich.table import Table
 
     from plainml.registry import MODELS

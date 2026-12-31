@@ -1,7 +1,11 @@
 # The website
 
-**Try it now at [plainml-tpua.vercel.app](https://plainml-tpua.vercel.app)**, with nothing to install. That's the in-browser
-version described below: everything runs on your own computer.
+The website covers training, forecasting, clustering, anomaly detection, ranking columns, drift checks, profiling,
+cleaning and predicting. Tuning, evaluating on new labelled data, explaining a single row, exporting and deploying
+are for the command line and Python.
+
+You can use it at [plainml.vercel.app](https://plainml.vercel.app) with nothing to install. That's the in-browser
+version described below, where everything runs on your own computer.
 
 To run the website on your own machine:
 
@@ -15,8 +19,8 @@ the same `runs/` folder the command line uses, so both see the same history.
 
 ## Using it
 
-1. **Upload.** Press **Upload a spreadsheet** (or go to `/new/`) and drag a CSV, Excel, Parquet, JSON or
-   TSV file onto the page. You see every column's type
+1. **Upload.** Press **Upload a spreadsheet** (or go to `/new/`) and drag a CSV, TSV, Excel, Parquet, JSON or
+   Feather file onto the page. You see every column's type
    (number, category, date, text, or not used) and a preview of the first rows.
 
     No data to hand? Next to the drop zone are six made-up example datasets (churn, house prices, store
@@ -36,7 +40,8 @@ the same `runs/` folder the command line uses, so both see the same history.
     | Clean the data | A tidied copy to download |
 
     Each task has its main options up front and the rest under **More options**.
-3. **Watch it run.** A progress bar and a live log show each step. Jobs run one at a time, in order.
+3. **Watch it run.** A progress bar and a live log show each step. Jobs run one at a time, in
+   order, so a second one waits for the first.
 4. **Read the results.** Headline numbers, the key findings in plain English, a 3D view you can turn
    and zoom, and the full report. The 3D view depends on the task:
 
@@ -56,6 +61,12 @@ the same `runs/` folder the command line uses, so both see the same history.
 **Runs** lists everything you've run (from the website or the command line), with search and filters.
 **Predict** uses any saved model on a new upload, or continues a forecast.
 
+Uploads and job output are kept in a `.web` folder inside the runs folder. Delete it whenever you like to free
+space, while no job is running. The list of jobs is held in memory, so restarting `plainml web` stops a running
+job and clears the list, but finished runs stay.
+
+The site has a light and a dark mode and works on phones.
+
 ## Options
 
 ```text
@@ -73,7 +84,8 @@ By default only your own machine can open the site. To let colleagues use it:
 plainml web --host 0.0.0.0 --token SOMETHING-LONG-AND-RANDOM
 ```
 
-Visitors enter the token once (their browser remembers it for 30 days). Anyone with it can upload data and run jobs, so share it only on a
+Visitors enter the token once, and their browser remembers it for 30 days. Anyone with it can upload data, run
+jobs and see every run in the folder. There are no separate accounts. Share it only on a
 network you trust, or put the site behind HTTPS (for example a reverse proxy). The token can also come from
 the `PLAINML_WEB_TOKEN` environment variable, which keeps it out of your shell history.
 
@@ -81,10 +93,10 @@ the `PLAINML_WEB_TOKEN` environment variable, which keeps it out of your shell h
 
 Your browser will send requests to `plainml web` for any page you visit, so the site turns away two kinds:
 
-- **Posts from other sites.** Uploads, jobs and sign-ins must come from the site's own pages. A page on
+- Posts from other sites. Uploads, jobs and sign-ins must come from the site's own pages. A page on
   another site can't upload files or start jobs on your machine. Scripts and tools that call the API
   directly (curl, Python) send no `Origin` header and aren't affected.
-- **Unknown addresses.** The site answers only to `localhost`, `127.0.0.1`, `[::1]` and the address given
+- Unknown addresses. The site answers only to `localhost`, `127.0.0.1`, `[::1]` and the address given
   with `--host`. That stops DNS rebinding, where another site points its own name at your machine to read
   your runs. If you open the site under another name (one in your hosts file, or your machine's network
   name), add it with `--allow-host NAME`. With `--host 0.0.0.0` the site can't know every name it is
@@ -101,8 +113,10 @@ plainml web --export site
 This writes the same website as static files. Opened in a browser, it starts Python (Pyodide) in the
 background, installs plainml, and runs every task on the visitor's own computer, so their data is never
 uploaded:
+
 - The first visit downloads about 50 MB of Python libraries; after that they're cached.
-- Runs are saved in that browser.
+- Runs are saved in that browser, until you clear its data for the site. They don't appear on your other
+  devices.
 - Downloads are saved straight from the page.
 - Uploads are limited to 200 MB, and training uses one CPU core, so very large jobs are better with the
   command line or the server version.

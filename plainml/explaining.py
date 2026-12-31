@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from plainml.schema import Schema, coerce_numeric
 from plainml.tasks import CLASSIFICATION, REGRESSION
 
 MAX_IMPORTANCE_ROWS = 2000
+IMPORTANCE_SECONDS = 90.0  # slow models (TabPFN) get fewer rows and repeats to stay near this
 EFFECT_ROWS = 300
 
 
@@ -44,16 +46,26 @@ def permutation_table(
     *,
     seed: int = 42,
     n_repeats: int = 5,
+    seconds: float | None = None,
 ) -> pd.DataFrame:
     """How much the score drops when each column is shuffled (bigger = more important)."""
+    seconds = IMPORTANCE_SECONDS if seconds is None else seconds
     X, y = _sample(X, y, MAX_IMPORTANCE_ROWS, seed)
     if X.shape[1] > 100:
         n_repeats = 3
+    scorer = SafeScorer(metric.scorer())
+    start = time.perf_counter()
+    scorer(model, X, y)
+    once = time.perf_counter() - start
+    if once * X.shape[1] * n_repeats > seconds:
+        n_repeats = 2
+        rows = int(len(X) * seconds / (once * X.shape[1] * n_repeats))
+        X, y = _sample(X, y, max(200, rows), seed)
     result = permutation_importance(
         model,
         X,
         y,
-        scoring=SafeScorer(metric.scorer()),
+        scoring=scorer,
         n_repeats=n_repeats,
         random_state=seed,
         n_jobs=1,

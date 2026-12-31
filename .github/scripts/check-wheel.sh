@@ -8,6 +8,7 @@ wheel=$(ls dist/*.whl)
 contents=$(unzip -l "$wheel")  # not piped into grep -q, which would end unzip early under pipefail
 grep -q "plainml/web/static/index.html" <<<"$contents" || { echo "The wheel has no website"; exit 1; }
 grep -q "plainml/web/static/worker.js" <<<"$contents" || { echo "The wheel has no worker.js"; exit 1; }
+grep -q "plainml/goserver/main.go" <<<"$contents" || { echo "The wheel has no Go server"; exit 1; }
 
 env_dir=$(mktemp -d)
 python -m venv "$env_dir"
