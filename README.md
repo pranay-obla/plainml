@@ -553,7 +553,7 @@ for feature selection.
 ## Development
 
 Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug and what a
-pull request needs.
+pull request needs. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ```bash
 git clone https://github.com/pranay-obla/plainml && cd plainml

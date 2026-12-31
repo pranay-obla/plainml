@@ -1,7 +1,7 @@
 # Contributing to plainml
 
 Thanks for taking the time. Bug reports, datasets that trip plainml up, and small fixes are the most
-useful contributions right now.
+useful contributions right now. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting a bug
 
