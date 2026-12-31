@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (December 31, 2026)
 
 - **A weighted ensemble replaces the average of the top three.** Every model's predictions on the rows it
   didn't train on are kept, and the best models (up to ten) are mixed one at a time, always adding the one
@@ -40,8 +40,10 @@
   still forces them.
 - Feature importance stays quick for slow models: it uses fewer rows and repeats when one prediction takes
   seconds.
-- A benchmark against AutoGluon, CatBoost and LightGBM on 38 OpenML tasks, with the code to rerun it in
-  `benchmarks/` and the results, losses included, in `docs/benchmark.md`.
+- A benchmark against AutoGluon, CatBoost and LightGBM on 65 OpenML tasks: 38 with up to 20,000 rows and 27 with
+  up to a million. The code to rerun it is in `benchmarks/` and the results, losses included, in
+  `docs/benchmark.md`. On the median one of the 38 smaller tables, 1.2.0 gets 99.1% of the improvement that
+  AutoGluon's best preset makes over a do-nothing baseline, up from 97.9% for 1.1.2.
 - **The documentation says much more.** The README, every page of the docs and the command help were rewritten
   with the rules and limits plainml uses (when a column counts as a number, date or ID, which models are skipped
   and why, how time and memory are shared out), the environment variables it reads, and what it isn't good at.

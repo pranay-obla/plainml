@@ -101,8 +101,9 @@ Install the `torch` extra and a PyTorch neural network joins the `--thorough` mo
 ensembles. plainml doesn't work with images or audio.
 
 **How accurate is it?**
-The [benchmark](benchmark.md) compares it with AutoGluon, CatBoost and LightGBM on public datasets, including the
-ones where it loses.
+On 38 public datasets of 500 to 20,000 rows, it came second to AutoGluon's best preset and ahead of AutoGluon's medium
+preset, CatBoost and LightGBM at their defaults. On 27 larger ones, up to a million rows, AutoGluon was clearly better and plainml was
+about level with CatBoost. The [benchmark](benchmark.md) has every score, including the datasets where it loses badly.
 
 ## Using a model
 

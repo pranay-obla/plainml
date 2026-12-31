@@ -1,7 +1,8 @@
 # Benchmark
 
 How plainml compares with AutoGluon, CatBoost and LightGBM on public OpenML tasks, and how each plainml version
-compares with the one before. The results and what they mean are in [docs/benchmark.md](../docs/benchmark.md); this folder holds the code to rerun it.
+compares with the one before. The results and what they mean are in [docs/benchmark.md](../docs/benchmark.md);
+this folder holds the code to rerun it.
 
 ## The rules
 
@@ -68,7 +69,8 @@ environment already has. Useful options:
 To benchmark plainml from a source checkout rather than an install, put the checkout first on
 `PYTHONPATH` and set `BENCH_VERSION` to label the results.
 
-The full run is 684 training runs and took about 13 hours on an 8-core laptop.
+The run on the 38 smaller tables is 684 training runs and took about 13 hours on an 8-core laptop. The larger one is
+162 runs.
 
 ## Files
 
@@ -79,4 +81,9 @@ The full run is 684 training runs and took about 13 hours on an 8-core laptop.
 | `bench.py` | Runs every system, task and split, one at a time |
 | `summarize.py` | Turns a results file into the tables in `summary.md` |
 | `tasks.json`, `tasks-large.json` | The tasks, as picked by `prepare.py` |
-| `results*.jsonl` | One line per run: scores, training time and the model that won |
+| `results.jsonl` | plainml 1.1.1 on the 38 tables, beside the other systems |
+| `results-1.1.2.jsonl`, `results-1.2.0.jsonl` | The same for those versions. The other systems' lines are copied from `results.jsonl` |
+| `results-dev.jsonl` | The same for a development build, labelled 1.3.0.dev1 |
+| `results-large.jsonl` | plainml 1.2.0 and every other system on the 27 larger tables |
+
+Results files have one line per run, with its scores, training time and the model that won.

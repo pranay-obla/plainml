@@ -33,7 +33,7 @@ If you'd rather click, [try plainml in your browser](https://plainml.vercel.app)
 - [Command reference](commands.md): every command and option.
 - [Python API](python-api.md): use plainml from scripts and notebooks.
 - [How it works](how-it-works.md): every step, rule and limit, and what plainml isn't good at.
-- [Benchmark](benchmark.md): how it compares with AutoGluon, CatBoost and LightGBM, losses included.
+- [Benchmark](benchmark.md): how it compares with AutoGluon, CatBoost and LightGBM on 65 datasets, losses included.
 - [Hosting](hosting.md): the website on Vercel, a Hugging Face Space or a server, and a model's API anywhere.
 - [FAQ](faq.md): metrics, leaks, speed, memory, privacy and more.
 - [Changelog](https://github.com/pranay-obla/plainml/blob/main/CHANGELOG.md): what changed in each version.

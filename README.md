@@ -517,7 +517,14 @@ last bit of accuracy. It's free, runs on your machine, needs no account, and say
 English.
 
 How close does it get? [The benchmark](https://github.com/pranay-obla/plainml/blob/main/docs/benchmark.md)
-runs it against AutoGluon, CatBoost and LightGBM on 38 public datasets, and says where it loses.
+runs it against AutoGluon, CatBoost and LightGBM on 65 public datasets, with five minutes per run:
+
+- On 38 datasets of 500 to 20,000 rows, plainml came second to AutoGluon's best preset. It got 99.1% of that
+  preset's improvement over a do-nothing baseline on the median dataset, in 35 seconds of training instead of about
+  300. It beat AutoGluon's medium preset on 28 of the 38, CatBoost's defaults on 28 and LightGBM's on 34.
+- On 27 datasets of 20,001 to 1,000,000 rows, both AutoGluon presets were clearly better, and plainml was about
+  level with CatBoost's defaults (15 wins, 12 losses). It finished all 27, but lost badly on a few with many classes
+  or hundreds of thousands of rows.
 
 | | Use it from | Runs where | Main strength | Where plainml differs |
 |---|---|---|---|---|
