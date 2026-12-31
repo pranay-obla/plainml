@@ -144,6 +144,15 @@ def test_date_formats(values: list[str], expected: list[str]) -> None:
     assert parsed.dt.strftime("%Y-%m-%d").tolist() == expected
 
 
+def test_coerce_numeric_keeps_the_rows_as_they_were() -> None:
+    column = pd.Series(["0", "1,000", None, "0", "x", "1,000"], index=[9, 3, 3, 1, 0, 7], name="n")
+    for given in (column, column.astype("category"), column.astype("string")):
+        expected = pd.Series([0, 1000, np.nan, 0, np.nan, 1000], index=column.index, name="n")
+        pd.testing.assert_series_equal(coerce_numeric(given), expected)
+    assert coerce_numeric(pd.Series([None, None], dtype=object)).isna().all()
+    assert coerce_numeric(pd.Series([], dtype=object)).dtype == float
+
+
 def test_coerce_numeric() -> None:
     assert coerce_numeric(pd.Series(["$1,200", "(50)", "7%", "n/a"])).tolist()[:3] == [
         1200.0,

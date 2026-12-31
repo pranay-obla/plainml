@@ -111,8 +111,9 @@ def plainml(X, y, kind, metric, limit):
         out_dir=tempfile.mkdtemp(),
         verbose=False,
     )
-    fitted, _ = load_model(result.run_dir)
-    best = result.best_model
+    folder, best = result.run_dir, result.best_model
+    del result  # it holds the model too, and two big ones may not fit in memory
+    fitted, _ = load_model(folder)
     if kind == "regression":
         return lambda T: np.asarray(fitted.predict(T), dtype=float).ravel(), None, best
     return lambda T: predict_proba_safe(fitted, T), [str(c) for c in fitted.classes_], best

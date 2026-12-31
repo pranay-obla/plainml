@@ -67,9 +67,13 @@ def coerce_numeric(series: pd.Series) -> pd.Series:
         return series.astype(float)
     if ptypes.is_numeric_dtype(series):
         return series.astype(float)
-    text = series.astype("string").str.replace(_NUMERIC_JUNK, "", regex=True)
+    # convert each different value once: a column of a million "0"s and "1"s has two
+    codes, different = pd.factorize(series.astype("string"))
+    text = pd.Series(different, dtype="string").str.replace(_NUMERIC_JUNK, "", regex=True)
     text = text.str.replace(r"^\((.*)\)$", r"-\1", regex=True)  # accounting negatives: (12)
-    return pd.to_numeric(text, errors="coerce").astype(float)
+    numbers = pd.to_numeric(text, errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+    # a missing value has code -1, which picks the nan at the end
+    return pd.Series(np.append(numbers, np.nan)[codes], index=series.index, name=series.name)
 
 
 def guess_date_format(series: pd.Series) -> str | None:

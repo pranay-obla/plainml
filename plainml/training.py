@@ -40,6 +40,7 @@ from sklearn.model_selection import (
     StratifiedKFold,
     TunedThresholdClassifierCV,
 )
+from sklearn.pipeline import Pipeline
 from sklearn.utils.parallel import Parallel, delayed
 
 from plainml import __version__
@@ -679,17 +680,26 @@ def fold_jobs(ctx: Context, model_bytes: float = 0.0) -> int:
     """How many folds to train at once without filling the computer's memory."""
     if ctx.cv_jobs == 1 or len(ctx.X_train) < BIG_ROWS:
         return ctx.cv_jobs
-    from plainml.resources import WORKER_BYTES, fold_bytes, memory_limit
+    from plainml.resources import WORKER_BYTES, fold_bytes, memory_limit, peak_memory
 
     rows = ctx.fold_rows[1]
     try:
         width = _design_width(ctx)
     except Exception:  # an odd sample; if the data itself is at fault, training will say so
         return ctx.cv_jobs
-    each = WORKER_BYTES + fold_bytes(rows, width, _n_classes(ctx)) + model_bytes
+    columns = len(ctx.schema.features)
+    each = WORKER_BYTES + fold_bytes(rows, columns, width, _n_classes(ctx)) + model_bytes
     # this process, the table and its two parts
-    held = WORKER_BYTES + 2 * float(ctx.X.memory_usage(deep=False).sum())
+    held = max(peak_memory(), WORKER_BYTES + 2 * float(ctx.X.memory_usage(deep=False).sum()))
     return int(min(ctx.cv_jobs, max(1, (memory_limit() - held) // each)))
+
+
+def _stop_workers(ctx: Context) -> None:
+    """Stop the processes that trained the folds. Idle ones keep the memory of their last fold."""
+    if ctx.cv_jobs > 1 and len(ctx.X_train) >= BIG_ROWS:
+        from joblib.externals.loky import get_reusable_executor
+
+        get_reusable_executor().shutdown(wait=True)
 
 
 def forest_size(ctx: Context, spec: ModelSpec) -> float:
@@ -769,9 +779,12 @@ def cross_validate_candidate(
     classes = fold_classes(ctx.y_train) if keep and ctx.task == CLASSIFICATION else None
     start = time.perf_counter()
     jobs = candidate.cv_jobs or fold_jobs(ctx)
+    template = candidate.template
+    if candidate.baseline and isinstance(template, Pipeline) and ctx.balance != "smote":
+        template = template.steps[-1][1]  # it ignores the columns, so don't prepare them
     folds = [
         delayed(_fit_fold)(
-            candidate.template,
+            template,
             ctx.X_train,
             ctx.y_train,
             train,
@@ -991,7 +1004,7 @@ def run_candidates(
     postponed: list[tuple[float, ModelSpec, Candidate]] = []
 
     if budget and len(ctx.X_train) >= ESTIMATE_MIN_ROWS:
-        specs = sorted(specs, key=lambda s: s.key in SLOW_FOR_THEIR_SCORE)
+        specs = sorted(specs, key=_turn)
 
     def finished() -> list[Candidate]:
         """The models trained so far, best first."""
@@ -1107,6 +1120,7 @@ def run_candidates(
                     progress.console.print(_score_line(stack, ctx.metric))
                     candidates.append(stack)
             progress.advance(bar)
+    _stop_workers(ctx)  # the final model needs the memory
     if progress_callback:
         progress_callback(1.0, "Evaluating the best model")
     return candidates
@@ -1139,9 +1153,18 @@ def _build_for(ctx: Context, candidate: Candidate) -> BuildOptions:
     return replace(ctx.build, n_jobs=max(1, cores // jobs))
 
 
-# With a time budget these train last on large tables: they rarely beat a boosted model there,
-# and could use up its time
+# With a time budget, large tables start with the models that usually win there. These train last:
+# they rarely beat a boosted model, and could use up its time
+BOOSTED = ("histgb", "xgboost", "lightgbm", "catboost")
 SLOW_FOR_THEIR_SCORE = ("knn", "svm", "rf", "extratrees", "gbm")
+
+
+def _turn(spec: ModelSpec) -> int:
+    """When a model trains if time is limited: lower goes first."""
+    if spec.baseline or spec.key in BOOSTED:
+        return 0 if spec.baseline else 1
+    return 3 if spec.key in SLOW_FOR_THEIR_SCORE else 2
+
 
 # The setting for how many trees a model grows. Its training time is proportional to it.
 TREES = {"histgb": "max_iter", "catboost": "iterations"}
@@ -1466,6 +1489,7 @@ def finalize(
             "learned from the training rows only."
         )
     if options.refit and in_time:
+        fitted = None  # a big forest can take gigabytes, so don't hold two of them
         if progress_callback:
             progress_callback(1.0, f"Retraining {best.name} on all rows")
         with (

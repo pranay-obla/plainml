@@ -205,8 +205,28 @@ def test_no_retraining_when_time_is_up(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert late["best"]["refit_rows"] < 2_000 == full["best"]["refit_rows"]
 
 
-def test_boosted_models_train_before_slow_ones_when_time_is_short() -> None:
+def test_boosted_models_train_first_when_time_is_short() -> None:
     ctx = context(big_table(6_000), models=None, cv=3, time_budget=600.0)
     keys = ["baseline", "rf", "nb", "histgb"]
     trained = training.run_candidates(ctx, [REGISTRY[k] for k in keys])
-    assert [c.key for c in trained if c.key in keys] == ["baseline", "nb", "histgb", "rf"]
+    assert [c.key for c in trained if c.key in keys] == ["baseline", "histgb", "nb", "rf"]
+
+
+def test_workers_stop_before_the_final_model_trains() -> None:
+    from joblib.externals.loky import get_reusable_executor
+
+    ctx = context(big_table(), n_jobs=2, cv=2, models=["tree"])
+    training.run_candidates(ctx, [REGISTRY["tree"]])
+    assert not get_reusable_executor()._processes  # a new pool, with nothing left running
+
+
+def test_baseline_scores_the_same_without_preparing_the_columns() -> None:
+    ctx = context(big_table(2_000), n_jobs=1, cv=3)
+    spec = REGISTRY["baseline"]
+    quick = training.Candidate("baseline", "x", baseline=True)
+    full = training.Candidate("baseline", "x")
+    for candidate in (quick, full):
+        candidate.template = training.build_estimator(ctx, spec)
+        training.cross_validate_candidate(ctx, candidate, keep_predictions=True)
+    assert quick.scores == full.scores
+    assert quick.train_score == full.train_score
