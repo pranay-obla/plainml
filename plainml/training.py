@@ -493,7 +493,10 @@ def prepare(data: Any, target: Any, options: TrainOptions) -> Context:
     balance = "none"
     if tinfo.task == CLASSIFICATION:
         if options.balance == "auto":
-            balance = "weights" if is_imbalanced(y) else "none"
+            # weights lift these scores, but distort probabilities: log loss, ROC AUC and accuracy
+            # were worse with them on most of the 23 imbalanced tables tried
+            weigh = metric.key in FAIR_TO_RARE_CLASSES and is_imbalanced(y)
+            balance = "weights" if weigh else "none"
         else:
             balance = options.balance
         if balance == "smote":
@@ -553,7 +556,7 @@ def prepare(data: Any, target: Any, options: TrainOptions) -> Context:
             or (
                 options.threshold == "auto"
                 and balance != "none"
-                and metric.key in ("f1", "balanced_accuracy", "recall", "precision")
+                and metric.key in FAIR_TO_RARE_CLASSES
             )
         )
     )
@@ -706,6 +709,9 @@ def forest_size(ctx: Context, spec: ModelSpec) -> float:
     nodes = float(np.mean([tree.tree_.node_count for tree in model.estimators_])) / len(X)
     rows = ctx.fold_rows[1]
     return forest_bytes(trees, nodes * rows, _n_classes(ctx))
+
+
+FAIR_TO_RARE_CLASSES = ("f1", "balanced_accuracy", "recall", "precision")
 
 
 class OutOfTime(Exception):

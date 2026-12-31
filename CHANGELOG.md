@@ -25,6 +25,10 @@
   classes, just testing how slow each model is could use up most of the budget; that now takes seconds.
   Ensembles were retrained on a single core, and now use them all. At least one model is always trained,
   however short the budget.
+- **Imbalanced classes are only weighted when that helps the metric:** F1 (the default), balanced accuracy,
+  precision and recall. For log loss, ROC AUC and accuracy, `--balance auto` now leaves the weights out: on
+  23 imbalanced tables they made log loss worse on 20, ROC AUC on 19 and accuracy on 21. `--balance weights`
+  still forces them.
 - Feature importance stays quick for slow models: it uses fewer rows and repeats when one prediction takes
   seconds.
 - A benchmark against AutoGluon, CatBoost and LightGBM on 38 OpenML tasks, with the code to rerun it in

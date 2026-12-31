@@ -92,8 +92,9 @@ Change it with `--metric`, e.g. `--metric roc_auc` or `--metric mae`.
 
 ### Imbalanced classes
 
-When the rarest class is under about 20% of rows, plainml weights the rare classes more heavily
-(`--balance auto`). You can also choose `--balance smote` (synthetic oversampling, needs the `imbalance`
+When the rarest class is under about 20% of rows and the metric is F1, balanced accuracy, precision or
+recall, plainml weights the rare classes more heavily (`--balance auto`). For log loss, ROC AUC and
+accuracy it doesn't, because the weights distort the probabilities. You can also choose `--balance smote` (synthetic oversampling, needs the `imbalance`
 extra) or `--balance none`. For yes/no problems it then tunes the decision threshold, so the model says
 "yes" at the probability that maximises your metric rather than at a fixed 50% (`--threshold`).
 

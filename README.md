@@ -419,8 +419,8 @@ or start your own commented config with `plainml init`.
    - TF-IDF word features for text
    - date parts
 
-   Each is scored with 5-fold cross-validation next to the baseline. Rare classes get weights (or SMOTE),
-   and imbalanced yes/no problems also get a tuned decision threshold.
+   Each is scored with 5-fold cross-validation next to the baseline. Rare classes get weights (or SMOTE)
+   when that helps your metric, and imbalanced yes/no problems also get a tuned decision threshold.
 4. **Check and explain.** The winner is scored on the held-out rows, checked for calibration and
    overfitting, and explained with permutation importance and effect curves.
 5. **Save.** The winner is retrained on all rows and saved with:
