@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -92,9 +93,9 @@ def running(server: Path, model: Path, key: str = "") -> Iterator[str]:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         address = f"127.0.0.1:{probe.getsockname()[1]}"
-    process = subprocess.Popen(
-        [str(server), "-addr", address, str(model)], env={"PLAINML_API_KEY": key}
-    )
+    # the rest of the environment too: Windows can't open a socket without SYSTEMROOT
+    env = {**os.environ, "PLAINML_API_KEY": key}
+    process = subprocess.Popen([str(server), "-addr", address, str(model)], env=env)
     try:
         for _ in range(100):
             assert process.poll() is None, "the server stopped"
