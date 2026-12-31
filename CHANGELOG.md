@@ -42,6 +42,9 @@
   seconds.
 - A benchmark against AutoGluon, CatBoost and LightGBM on 38 OpenML tasks, with the code to rerun it in
   `benchmarks/` and the results, losses included, in `docs/benchmark.md`.
+- **The documentation says much more.** The README, every page of the docs and the command help were rewritten
+  with the rules and limits plainml uses (when a column counts as a number, date or ID, which models are skipped
+  and why, how time and memory are shared out), the environment variables it reads, and what it isn't good at.
 - CONTRIBUTING.md, issue and pull request templates, and a security policy.
 
 ## 1.1.2 (December 15, 2026)

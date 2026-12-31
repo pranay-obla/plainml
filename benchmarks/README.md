@@ -1,7 +1,7 @@
 # Benchmark
 
-How plainml compares with AutoGluon, CatBoost and LightGBM on public OpenML tasks. The results and
-what they mean are in [docs/benchmark.md](../docs/benchmark.md); this folder holds the code to rerun it.
+How plainml compares with AutoGluon, CatBoost and LightGBM on public OpenML tasks, and how each plainml version
+compares with the one before. The results and what they mean are in [docs/benchmark.md](../docs/benchmark.md); this folder holds the code to rerun it.
 
 ## The rules
 
@@ -21,15 +21,15 @@ Fixed before any model was trained, and not changed after:
 - **Failures:** a run that crashes or is stopped scores the same as the do-nothing baseline.
 - **Ties:** two scores within 0.1% (relative) of each other.
 
-The larger run uses the same suites and rules with 20,001 to 1,000,000 rows (28 tasks), on the first
-official split only.
+The larger run uses the same suites and rules with 20,001 to 1,000,000 rows (27 tasks), on the first
+official split only. One split is less to go on than three, so read single results there with more caution.
 
 ## The systems
 
 | Name | What runs |
 |---|---|
 | `baseline` | The class shares, or the mean: the score of knowing nothing |
-| `lightgbm`, `catboost` | The library's defaults, no tuning |
+| `lightgbm`, `catboost` | The library's defaults, no tuning, no time limit |
 | `plainml` | `plainml.train(..., metric=..., time_budget=300)` with the `boost` extra |
 | `autogluon` | AutoGluon's `medium_quality` preset |
 | `autogluon_best` | AutoGluon's `best_quality` preset (bagging and stacking) |

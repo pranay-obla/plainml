@@ -32,19 +32,35 @@ pytest
 The website lives in `frontend/` (Node.js 20.9 or newer): `cd frontend && npm ci && npm run build`. The
 README's [Development](README.md#development) section shows where everything lives.
 
+Some tests are skipped when an optional library isn't installed, and `pytest -k forecasting` runs one part while
+you work. CI runs everything on Python 3.10 to 3.14 on Linux, macOS and Windows, so a pull request also finds
+problems you can't see on your own computer.
+
 Before opening a pull request:
 
-1. **Add a test.** A bug fix comes with a test that fails without it (`tests/test_regressions.py` collects
+1. Add a test. A bug fix comes with a test that fails without it (`tests/test_regressions.py` collects
    these). A new feature comes with tests for its main path and its edge cases.
-2. **Run the checks.** `pytest`, `ruff check plainml tests`, `ruff format plainml tests` and `mypy plainml`.
+2. Run the checks: `pytest`, `ruff check plainml tests`, `ruff format plainml tests` and `mypy plainml`.
    If you changed a command's options, run `python docs/generate_commands.py` too.
-3. **Update the docs.** The README, `docs/` and the command help, wherever the behaviour is described.
+3. Update the docs: the README, `docs/` and the command help, wherever the behaviour is described.
    Add a line under the newest heading of `CHANGELOG.md`.
-4. **Keep it focused.** One change per pull request is easier to review and to undo.
+4. Keep it to one thing. One change per pull request is easier to review and to undo.
 
 Writing style for anything a user reads (messages, reports, docs): short sentences, everyday words, and
 say what to do next. "Column 'age' has 12% missing values; they'll be filled with the median" beats
 "Imputation strategy applied to feature with NaNs".
+
+### Adding a model
+
+Models are listed in `plainml/registry.py`, each with its name, the tasks it handles, the library it needs, any
+limits on rows, and the settings worth tuning. A new entry is picked up by training, tuning, `plainml models` and
+the website. Say in the pull request what it adds: a model that never wins or helps the ensemble only makes every
+run slower. If the model can't run in the Go server, `plainml deploy --go` should say so (`plainml/portable.py`).
+
+### Adding a dependency
+
+The basic install is kept small. A library that only some people need goes in an extra in `pyproject.toml`, and
+the code that uses it calls `require(...)`, which tells the user what to install.
 
 ## Benchmarks
 

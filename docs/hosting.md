@@ -14,15 +14,17 @@ Where each part of plainml can live online:
 
 `plainml web --export DIR` writes the website as static files: no server needed. When someone opens it,
 a background worker in their browser starts Python (via [Pyodide](https://pyodide.org)), installs
-plainml, and does all the work right there:
-- **Free to host anywhere:** Vercel, GitHub Pages, Netlify, a Hugging Face Static Space.
-- **Private:** visitors' data never leaves their computer.
-- **Always on:** it never sleeps, and runs are saved in each visitor's browser between visits.
-- **Complete:** every task works, including LightGBM and XGBoost.
-- **Trade-offs:**
-  - The first visit downloads about 50 MB of Python libraries (cached afterwards).
-  - Uploads are limited to 200 MB.
-  - Training uses one CPU core, so it's slower than the command line on big data.
+plainml, and does all the work right there. Visitors' data never leaves their computer, and their runs are saved
+in their own browser between visits. Every task works, including training with LightGBM and XGBoost. Vercel,
+GitHub Pages, Netlify and Hugging Face Static Spaces can all host it for free, and there's no server to keep
+running.
+
+It has limits:
+
+- The first visit downloads about 50 MB of Python libraries (cached afterwards).
+- Uploads are limited to 200 MB.
+- Training uses one CPU core, so it's slower than the command line on big data.
+- Reloading the page stops a running job.
 
 From a plainml source checkout, the export includes plainml built from that code (build the website
 first: `cd frontend && npm ci && npm run build`). Otherwise the browser installs the same plainml version
@@ -100,10 +102,28 @@ Export again and re-upload whenever you want a newer plainml.
 The server version (`plainml web`) suits big files and long jobs, and keeps runs on the server.
 [`hosting/docker/Dockerfile`](https://github.com/pranay-obla/plainml/tree/main/hosting/docker) runs it on
 any host that runs containers:
+
 - Tell the host the app listens on **port 7860**.
 - Set `PLAINML_WEB_TOKEN` as a secret environment variable to require an access token.
-- Attach a **persistent disk at `/data`** so runs survive restarts and redeploys.
-- Upgrade by changing `PLAINML_VERSION` in the Dockerfile.
+- Attach a **persistent disk at `/data`** so runs survive restarts and redeploys. The container's user (uid 1000)
+  has to be able to write to it; if it can't, runs go in the container and are lost when it restarts.
+- Upgrade by changing `PLAINML_VERSION` in the Dockerfile and building again.
+- The image includes the `web`, `boost` and `forecast` extras, takes uploads up to 200 MB, and runs as a normal
+  user. Edit the last line of the Dockerfile to change the upload limit.
+
+To try it on your own machine first:
+
+```bash
+docker build -t plainml-web hosting/docker
+```
+
+```bash
+docker run -p 7860:7860 -e PLAINML_WEB_TOKEN=change-me plainml-web
+```
+
+Then open http://localhost:7860.
+
+Everyone who has the token shares the same runs, and jobs run one at a time, so this suits a small team.
 
 Render has a free plan that sleeps after 15 minutes without visitors and has no disk. That's fine for a
 demo, since runs are lost on restart. An always-on instance with a disk costs a few dollars a month.
@@ -120,4 +140,10 @@ container host: Google Cloud Run, AWS App Runner, Azure Container Apps, Fly.io, 
 `PLAINML_API_KEY` there to require an API key.
 
 On hosts that stop idle containers and start them again on demand, such as Cloud Run, add `--go`: that
-image is a small Go server instead of Python, so there is far less to download and load on each start.
+image is a small Go server instead of Python, so there is far less to download and load on each start. In one
+measurement (a random forest of 300 trees, on an Apple silicon Mac) it was 7.6 MB instead of 535 MB, and answered
+0.1 seconds after starting instead of 1.5. It covers classification and regression with one target, for most
+models; the command says so when a model isn't supported.
+
+Both images answer `GET /health` without a key, for the host's health check, and listen on port 8000 unless you
+pass `--port`. The model is copied into the image, so build and deploy again after retraining.

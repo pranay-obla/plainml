@@ -20,12 +20,30 @@ def help_for(args: list[str]) -> str:
     return result.output.rstrip()
 
 
+NOTES = """\
+Some arguments work the same way in every command:
+
+| Argument | What you can give |
+|---|---|
+| `DATA` | A CSV, TSV, Excel, Parquet, JSON or Feather file, compressed or not; a link; or a database address with `--table` or `--query` |
+| `MODEL`, `RUN` | `latest`, a run folder, a `.joblib` file, or part of a run's name |
+| `COLUMNS`, `--models`, `--methods` | Names separated by commas, or the option repeated |
+| `DURATION`, `AGE` | A number with a unit: `90s`, `5m`, `1h30m`, `30d`, `2w`. Plain numbers are seconds |
+| `--sample N` | A row count, or a fraction such as `0.1` |
+
+`--quiet`, `--no-color` and `--debug` go before the command's name: `plainml --quiet train data.csv -t price`.
+Runs are saved in, and looked up in, a `runs` folder in the current directory unless you pass `--out` or
+`--runs-dir`.
+"""
+
+
 def main() -> None:
     lines = [
         "# Command reference",
         "",
         "Generated from `plainml COMMAND --help` (run `python docs/generate_commands.py` to refresh).",
         "",
+        NOTES,
         "## plainml",
         "",
         "```text",

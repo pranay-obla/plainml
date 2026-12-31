@@ -2,6 +2,20 @@
 
 Generated from `plainml COMMAND --help` (run `python docs/generate_commands.py` to refresh).
 
+Some arguments work the same way in every command:
+
+| Argument | What you can give |
+|---|---|
+| `DATA` | A CSV, TSV, Excel, Parquet, JSON or Feather file, compressed or not; a link; or a database address with `--table` or `--query` |
+| `MODEL`, `RUN` | `latest`, a run folder, a `.joblib` file, or part of a run's name |
+| `COLUMNS`, `--models`, `--methods` | Names separated by commas, or the option repeated |
+| `DURATION`, `AGE` | A number with a unit: `90s`, `5m`, `1h30m`, `30d`, `2w`. Plain numbers are seconds |
+| `--sample N` | A row count, or a fraction such as `0.1` |
+
+`--quiet`, `--no-color` and `--debug` go before the command's name: `plainml --quiet train data.csv -t price`.
+Runs are saved in, and looked up in, a `runs` folder in the current directory unless you pass `--out` or
+`--runs-dir`.
+
 ## plainml
 
 ```text
@@ -68,6 +82,10 @@ Usage: plainml train [OPTIONS] [DATA]
   Train many models, rank them with cross-validation, and save the best one.
 
   DATA is a CSV/Excel/Parquet/JSON file, a URL, or a database URL.
+
+  Blanks, text, dates and categories are prepared for you. 20% of rows are held out to test the
+  winner, which is then explained, retrained on every row and saved in a new folder in 'runs' with
+  an HTML report and a model card.
 
 Options:
   -t, --target TEXT               Column to predict. Repeat or comma-separate for several.
@@ -138,6 +156,9 @@ Usage: plainml profile [OPTIONS] DATA
 
   Show each column's type, gaps and values, plus warnings (imbalance, leaks, IDs...).
 
+  Nothing is trained or changed. Use it to see how plainml understands your columns, and which ones
+  it would leave out.
+
   Examples:
     plainml profile sales.csv
     plainml profile churn.csv --target churned --html profile.html --open
@@ -161,6 +182,9 @@ Options:
 Usage: plainml clean [OPTIONS] DATA
 
   Standardise blanks, fix numbers stored as text, parse dates, remove duplicates and more.
+
+  Your file isn't touched: the result goes to a new one, and every change is listed. You don't need
+  this before 'train', which prepares the data itself.
 
   Examples:
     plainml clean raw.csv -o clean.csv
@@ -192,6 +216,9 @@ Options:
 Usage: plainml predict [OPTIONS] MODEL [DATA]
 
   Predict with MODEL: a .joblib file, a run folder, part of a run name, or 'latest'.
+
+  DATA needs the columns the model was trained on. Missing ones are treated as blank, with a
+  warning, and extra ones are kept in the output. Forecast models don't need DATA.
 
   Examples:
     plainml predict latest new_customers.csv -o predictions.csv
@@ -299,6 +326,9 @@ Usage: plainml report [OPTIONS] [RUN]
 
   Regenerate report.html for RUN ('latest', a folder, or part of a run name).
 
+  Useful after upgrading plainml, or if the report was skipped with --no-report. The model isn't
+  retrained.
+
 Options:
   --open / --no-open  [default: open]
   --runs-dir TEXT     Where runs are saved.  [default: runs]
@@ -314,7 +344,8 @@ Usage: plainml tune [OPTIONS] [SOURCE]
 
   Tune the best models from a run (default: latest), or models on a data file.
 
-  Uses Optuna when installed (pip install "plainml[tune]"), otherwise random search.
+  Uses Optuna when installed (pip install "plainml[tune]"), otherwise random search. The default
+  settings are scored on the same folds, and win if tuning doesn't help.
 
   Examples:
     plainml tune
@@ -410,6 +441,10 @@ Usage: plainml cluster [OPTIONS] DATA
 
   Find natural groups (segments) in DATA and describe what makes each one different.
 
+  Tries several algorithms and numbers of groups, and keeps the clearest separation. Groups are
+  numbered from the largest; -1 means a row fits none. Assign new rows to the same groups with
+  'plainml predict'.
+
   Examples:
     plainml cluster customers.csv
     plainml cluster customers.csv -k 4 --drop customer_id -o segments.csv
@@ -437,6 +472,9 @@ Options:
 Usage: plainml anomaly [OPTIONS] DATA
 
   Score every row by how unusual it is and explain what's odd about the top ones.
+
+  Several detectors are averaged into a score from 0 to 1, and the most unusual 5% of rows are
+  flagged. Change that share with --contamination, or mark known cases with --label.
 
   Examples:
     plainml anomaly transactions.csv -o scored.csv
@@ -467,6 +505,9 @@ Options:
 Usage: plainml forecast [OPTIONS] DATA
 
   Backtest several forecasting models on DATA's history and forecast the future.
+
+  Each model forecasts past periods it hasn't seen, beside two simple rules ("same as last period"
+  and "same as last season"). The most accurate one makes the forecast, with an 80% range.
 
   Rows dated after the last known target value are read as plans for --inputs, so a promo calendar
   can sit in the same file as the history.
@@ -547,6 +588,9 @@ Usage: plainml serve [OPTIONS] [MODEL]
 
   Start a prediction API for MODEL, with interactive docs at /docs.
 
+  Answers POST /predict (or POST /forecast), GET / (what the model expects) and GET /health. Only
+  this machine can reach it unless you pass --host.
+
   Example:
     plainml serve latest --port 8000
     curl -X POST localhost:8000/predict -H 'Content-Type: application/json' \
@@ -611,6 +655,9 @@ Usage: plainml runs [OPTIONS]
 
   List saved runs, newest last.
 
+  With --prune, deletes old ones instead. Given both --keep and --older-than, a run is deleted only
+  if it's outside the newest N and older than that age.
+
   Examples:
     plainml runs
     plainml runs --prune --keep 10
@@ -649,6 +696,8 @@ Options:
 Usage: plainml models [OPTIONS]
 
   Show every model, which tasks it supports, and whether it's installed.
+
+  The names listed here are the ones --models and --exclude take.
 
 Options:
   --task [classification|regression]

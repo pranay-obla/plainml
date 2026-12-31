@@ -28,7 +28,9 @@ anywhere.
 
 1. Update the version in `plainml/__init__.py` (for example `__version__ = "1.0.1"`). The package reads its version
    from there.
-2. In `CHANGELOG.md`, give the release a date and list what changed.
+2. In `CHANGELOG.md`, give the release a date and list what changed. Set `PLAINML_VERSION` in
+   `hosting/docker/Dockerfile` to the new version. The README is shown on PyPI and can't be changed there after the
+   release, so check it too.
 3. Check everything locally:
 
    ```bash
@@ -49,7 +51,8 @@ anywhere.
    - builds the wheel and source archive, checks them (including installing the wheel in a fresh environment and loading the website from it), and
      publishes them
 
-   Follow it under the **Actions** tab.
+   Follow it under the **Actions** tab. If you set up the approval step, it stops before publishing: open the run,
+   choose **Review deployments**, tick `pypi` and approve.
 7. Check the result in a fresh environment:
 
    ```bash
@@ -65,8 +68,8 @@ anywhere.
    ```
 
 8. The Vercel site rebuilds from `main` by itself. If you host the website elsewhere, update it: re-run
-   `plainml web --export` and re-upload (Hugging Face Static Space), or bump `PLAINML_VERSION` in
-   `hosting/docker/Dockerfile` (server version).
+   `plainml web --export` and re-upload (Hugging Face Static Space), or rebuild the image in `hosting/docker/`
+   (server version).
 
 PyPI never accepts the same version twice. If something is wrong with a release, fix it and publish the
 next version (e.g. `1.0.2`); a broken release can be *yanked* on PyPI so installs skip it.
