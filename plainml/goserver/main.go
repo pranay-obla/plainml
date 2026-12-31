@@ -30,6 +30,8 @@ import (
 const (
 	maxRows  = 100_000
 	maxBytes = 200 << 20
+	// how much of a request to read before turning it away
+	maxUnread = 1 << 20
 	// how far an answer may be from Python's. XGBoost adds up in 32 bits, so some difference is normal
 	tolerance = 1e-5
 )
@@ -241,6 +243,9 @@ func guard(key string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got := sha256.Sum256([]byte(r.Header.Get("X-API-Key")))
 		if key != "" && subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
+			// closing with the request half read makes Windows drop the answer too
+			_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(5 * time.Second))
+			_, _ = io.CopyN(io.Discard, r.Body, maxUnread)
 			refuse(w, http.StatusUnauthorized, "Missing or wrong API key: send the X-API-Key header.")
 			return
 		}

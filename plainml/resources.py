@@ -15,7 +15,7 @@ from pathlib import Path
 
 FALLBACK = 8e9  # when the computer won't say how much memory it has
 SHARE = 0.5  # of the memory, leaving room for everything else that's open
-COPIES = 3.5  # of the prepared table, while a model trains on it
+COPIES = 4.5  # of the prepared table, while a model trains on it (boosted models take the most)
 RAW_COPIES = 5  # of the columns it was prepared from
 CLASS_COPIES = 6  # of a rows × classes table: linear models and boosting keep several
 WORKER_BYTES = 4e8  # a process that trains a fold, before it holds any data

@@ -227,7 +227,7 @@ def test_workers_that_hold_much_memory_are_replaced(monkeypatch: pytest.MonkeyPa
     ctx = context(big_table(), n_jobs=2, cv=2)
     stops: list[int] = []
     monkeypatch.setattr(training, "_stop_workers", lambda ctx: stops.append(1))
-    candidate = training.Candidate("tree", "x")
+    candidate = training.Candidate("tree", "x", cv_jobs=2)
     candidate.template = training.build_estimator(ctx, REGISTRY["tree"])
     monkeypatch.setenv("PLAINML_MEMORY_GB", "1000")
     training.cross_validate_candidate(ctx, candidate)
@@ -240,10 +240,10 @@ def test_workers_that_hold_much_memory_are_replaced(monkeypatch: pytest.MonkeyPa
 def test_one_fold_at_a_time_still_trains_in_another_process() -> None:
     ctx = context(big_table(), n_jobs=2, cv=2)
     assert ctx.cv_jobs == 2
-    here = training.Parallel(**training._fold_options(ctx, 1))(
-        delayed(os.getpid)() for _ in range(3)
-    )
-    assert os.getpid() not in here
+    parallel = training.Parallel(n_jobs=1, return_as="generator")
+    processes = list(training._each_fold(ctx, parallel, 1, [delayed(os.getpid)()] * 3))
+    # each in a new one, because the last one keeps its memory
+    assert len({os.getpid(), *processes}) == 4
 
 
 def test_baseline_scores_the_same_without_preparing_the_columns() -> None:

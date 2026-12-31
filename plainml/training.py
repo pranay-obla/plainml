@@ -734,25 +734,29 @@ class OutOfTime(Exception):
     """A model was stopped because the time budget ran out."""
 
 
-def _fold_options(ctx: Context, jobs: int) -> dict[str, Any]:
-    """Parallel's settings to train ``jobs`` folds at once, on large tables never in this process.
+def _each_fold(ctx: Context, parallel: Any, jobs: int, folds: list[Any]) -> Iterator[Any]:
+    """Train the folds ``jobs`` at a time, on large tables never in this process.
 
     A budget can stop a fold in another process at once, but one in this process only when it ends.
-    This process would also keep the memory. pre_dispatch=1 trains one at a time in another one.
+    This process would also keep the memory.
     """
     if jobs == 1 and ctx.cv_jobs > 1 and len(ctx.X_train) >= ESTIMATE_MIN_ROWS:
-        return {"n_jobs": 2, "pre_dispatch": 1, "batch_size": 1}
-    return {"n_jobs": jobs, "pre_dispatch": jobs, "batch_size": 1}
+        parallel.n_jobs = 2  # with 1, joblib trains in this process
+        for fold in folds:
+            yield from parallel([fold])
+            _stop_workers(ctx)  # there's only room for one fold, so not for what the last one left
+    else:
+        yield from parallel(folds)
 
 
 def _run_folds(
     ctx: Context, candidate: Candidate, jobs: int, folds: list[Any], done: list[Candidate]
 ) -> list[Any]:
     """Train the folds, stopping when only enough time is left to retrain the best of ``done``."""
-    parallel = Parallel(return_as="generator", **_fold_options(ctx, jobs))
+    parallel = Parallel(n_jobs=jobs, return_as="generator", batch_size=1, pre_dispatch=jobs)
     start = time.perf_counter()
     results: list[Any] = []
-    running = parallel(folds)
+    running = _each_fold(ctx, parallel, jobs, folds)
     try:
         while len(results) < len(folds):
             if results:
@@ -812,7 +816,8 @@ def cross_validate_candidate(
     if done and ctx.options.time_budget:
         results = _run_folds(ctx, candidate, jobs, folds, done)
     else:
-        results = Parallel(**_fold_options(ctx, jobs))(folds)
+        parallel = Parallel(n_jobs=jobs, return_as="generator")
+        results = list(_each_fold(ctx, parallel, jobs, folds))
     candidate.seconds = time.perf_counter() - start
     candidate.fit_seconds = float(np.mean([r[3] for r in results]))
     peak = max(r[4] for r in results)
