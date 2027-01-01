@@ -650,7 +650,7 @@ def build_work(ws: Workspace, task: str, upload: str | None, options: dict[str, 
             return ran(
                 cluster(
                     str(data),
-                    k=k if k == "auto" else int(k),
+                    k=k if k == "auto" else _number(k, int),
                     drop=_columns(options.get("drop")),
                     private=private,
                     out_dir=out,

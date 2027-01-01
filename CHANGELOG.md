@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed: dates on working days were treated as daily.** Month-end closing prices, the third Friday of each month
+  and business quarters or years were forecast 30 steps ahead as if they were days, with no yearly season. They now
+  count as months, quarters and years.
+- **Fixed: plain scikit-learn models couldn't predict a file with extra columns**, such as an ID or the answer.
+- **Fixed: a semicolon-separated CSV over 200 MB loaded as a single column** when polars is installed. Large files
+  that polars can't read, such as ones that aren't UTF-8, are now read with pandas.
+- **Fixed: clearer errors** for predicting a file with no rows in chunks, for a `horizon` or `groups` of the wrong
+  type in the prediction API, and for a number of clusters that isn't a number on the website.
+- Many more tests: every task on the website, the prediction API, all time steps in forecasting, and what happens
+  when a model, a report or a file is broken.
+
 ## 1.2.1 (December 31, 2026)
 
 - **Fixed: the package didn't include the licences of the website's fonts and libraries.** The built website inside

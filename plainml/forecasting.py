@@ -96,15 +96,37 @@ Z80 = 1.2816
 
 def base_unit(freq: str) -> str:
     offset = pd.tseries.frequencies.to_offset(freq)
+    month = (
+        pd.offsets.MonthEnd,
+        pd.offsets.MonthBegin,
+        pd.offsets.BMonthEnd,  # the last or first working day, as in finance
+        pd.offsets.BMonthBegin,
+        pd.offsets.CustomBusinessMonthEnd,
+        pd.offsets.CustomBusinessMonthBegin,
+        pd.offsets.WeekOfMonth,  # the third Friday of each month
+        pd.offsets.LastWeekOfMonth,
+    )
+    quarter = (
+        pd.offsets.QuarterEnd,
+        pd.offsets.QuarterBegin,
+        pd.offsets.BQuarterEnd,
+        pd.offsets.BQuarterBegin,
+    )
+    year = (
+        pd.offsets.YearEnd,
+        pd.offsets.YearBegin,
+        pd.offsets.BYearEnd,
+        pd.offsets.BYearBegin,
+    )
     checks = [
         (pd.offsets.Minute, "min"),
         (pd.offsets.Hour, "h"),
         (pd.offsets.BusinessDay, "B"),
         (pd.offsets.Day, "D"),
         (pd.offsets.Week, "W"),
-        ((pd.offsets.MonthEnd, pd.offsets.MonthBegin), "M"),
-        ((pd.offsets.QuarterEnd, pd.offsets.QuarterBegin), "Q"),
-        ((pd.offsets.YearEnd, pd.offsets.YearBegin), "Y"),
+        (month, "M"),
+        (quarter, "Q"),
+        (year, "Y"),
     ]
     for kind, unit in checks:
         if isinstance(offset, kind):

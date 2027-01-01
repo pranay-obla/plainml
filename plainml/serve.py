@@ -137,14 +137,17 @@ def create_app(
         def forecast(
             payload: dict[str, Any] = Body(default={"horizon": meta.get("horizon", 30)}),
         ) -> dict[str, Any]:
-            horizon = int(payload.get("horizon") or meta.get("horizon", 30))
+            try:
+                horizon = int(payload.get("horizon") or meta.get("horizon", 30))
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(422, "horizon must be a whole number") from exc
             if not 1 <= horizon <= 10_000:
                 raise HTTPException(422, "horizon must be between 1 and 10000")
             frame = fitted.forecast(horizon)
             group = meta.get("group")
             wanted = payload.get("groups")
             if group and wanted:  # grouped models: optionally just some of the series
-                wanted = [str(g) for g in ([wanted] if isinstance(wanted, str) else wanted)]
+                wanted = [str(g) for g in (wanted if isinstance(wanted, list) else [wanted])]
                 unknown = sorted(set(wanted) - set(frame[group].astype(str)))
                 if unknown:
                     raise HTTPException(422, f"Unknown {group}: {', '.join(unknown[:10])}")
