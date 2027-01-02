@@ -12,6 +12,7 @@
   that polars can't read, such as ones that aren't UTF-8, are now read with pandas.
 - **Fixed: clearer errors** for predicting a file with no rows in chunks, for a `horizon` or `groups` of the wrong
   type in the prediction API, and for a number of clusters that isn't a number on the website.
+- The website's packages are updated, among them Next.js to 16.5 and three.js to 0.188.
 - Many more tests: every task on the website, the prediction API, all time steps in forecasting, and what happens
   when a model, a report or a file is broken.
 
