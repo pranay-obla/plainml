@@ -5,6 +5,8 @@
 - **Fixed: dates on working days were treated as daily.** Month-end closing prices, the third Friday of each month
   and business quarters or years were forecast 30 steps ahead as if they were days, with no yearly season. They now
   count as months, quarters and years.
+- **plainml now needs pandas 2.2 or newer** (it was 2.1). With pandas 2.1, a forecast for dates on the last working
+  day of each year started a year late, because pandas added an empty year at the end.
 - **Fixed: plain scikit-learn models couldn't predict a file with extra columns**, such as an ID or the answer.
 - **Fixed: a semicolon-separated CSV over 200 MB loaded as a single column** when polars is installed. Large files
   that polars can't read, such as ones that aren't UTF-8, are now read with pandas.

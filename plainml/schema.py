@@ -15,11 +15,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pandas.api import types as ptypes
-
-try:  # pandas >= 2.2
-    from pandas.tseries.api import guess_datetime_format
-except ImportError:  # pragma: no cover - pandas 2.1
-    from pandas._libs.tslibs.parsing import guess_datetime_format
+from pandas.tseries.api import guess_datetime_format
 
 
 class Kind:
