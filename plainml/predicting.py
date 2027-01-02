@@ -150,6 +150,7 @@ def _meta_for_foreign_model(model: Any) -> dict[str, Any]:
         )
     task = CLASSIFICATION if is_classifier(model) else REGRESSION
     return {
+        "foreign": True,
         "task": task,
         "targets": ["target"],
         "features": [str(f) for f in features],
@@ -263,6 +264,9 @@ def predict_frame(
     task = meta["task"]
     out = frame.copy() if include_input else pd.DataFrame(index=frame.index)
     targets = meta.get("targets") or ["target"]
+    if meta.get("foreign"):
+        # A plain scikit-learn model refuses columns it wasn't fitted on; plainml's pick their own.
+        frame = frame.reindex(columns=meta["features"])
 
     if task == CLASSIFICATION:
         target = targets[0]
@@ -361,6 +365,8 @@ def predict_in_chunks(
     try:
         with console.status("Predicting…") as status:
             for chunk in _chunks(source, chunk_size):
+                if not len(chunk):  # a file with only a header row
+                    continue
                 chunk.columns = [str(c) for c in chunk.columns]
                 chunk.index = pd.RangeIndex(offset, offset + len(chunk))
                 offset += len(chunk)

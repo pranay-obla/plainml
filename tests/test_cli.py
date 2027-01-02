@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
+import pytest
 from click.testing import CliRunner
 
 from plainml import __version__
@@ -103,3 +105,57 @@ def test_data_commands(
     )
     regression_models = run("models", "--task", "regression")
     assert "elasticnet" in regression_models and "Naive Bayes" not in regression_models
+
+
+def test_unexpected_errors_ask_for_a_report(
+    iris_csv: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: Any, **__: Any) -> None:
+        raise ZeroDivisionError("oops")
+
+    monkeypatch.setattr("plainml.training.train", fail)
+    output = run("train", iris_csv, "-t", "species", code=1)
+    assert "Unexpected error: ZeroDivisionError: oops" in output and "--debug" in output
+
+
+def test_ctrl_c_is_quiet(iris_csv: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def stop(*_: Any, **__: Any) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("plainml.training.train", stop)
+    assert "Cancelled" in run("train", iris_csv, "-t", "species", code=130)
+
+
+def test_settings_reach_the_servers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The commands that keep running: check what they'd start, without starting it."""
+    pytest.importorskip("fastapi")
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        "plainml.serve.serve", lambda model, **o: calls.append({"model": model, **o})
+    )
+    monkeypatch.setattr("plainml.web.server.run_web", lambda **o: calls.append(o))
+    run("serve", "churn", "--port", "9000", "--api-key", "s3cret")
+    assert calls[-1]["model"] == "churn" and calls[-1]["port"] == 9000
+    assert calls[-1]["api_key"] == "s3cret" and calls[-1]["host"] == "127.0.0.1"
+    run("web", "--no-browser", "--allow-host", "a.local,b.local", "--token", "t")
+    assert calls[-1]["allow_hosts"] == ["a.local", "b.local"] and calls[-1]["token"] == "t"
+    assert calls[-1]["open_browser"] is False and calls[-1]["host"] == "127.0.0.1"
+    assert "plainml web" in run("ui")  # the old name still works
+
+
+def test_drift_tune_and_importance_commands(iris_csv: Path, tmp_path: Path) -> None:
+    run("train", iris_csv, "-t", "species", "--models", "tree", "--cv", "3", "--no-report")
+    moved = pd.read_csv(iris_csv)
+    moved["petal length (cm)"] += 10
+    moved.to_csv(tmp_path / "moved.csv", index=False)
+    output = run("drift", "latest", tmp_path / "moved.csv", "--no-report")
+    assert "Verdict" in output and "petal length" in output
+    assert "tuned" in run("tune", iris_csv, "-t", "species", "--models", "tree", "--trials", "2")
+    output = run("importance", iris_csv, "-t", "species", "--methods", "anova,rf", "-k", "2")
+    assert "petal" in output
+
+
+def test_runs_command_needs_prune(tmp_path: Path) -> None:
+    assert "go with --prune" in run("runs", "--keep", "3", code=2)
+    assert "No runs in" in run("runs")
+    assert "Nothing to delete" in run("runs", "--prune", "--keep", "3", "--yes")

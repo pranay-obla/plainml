@@ -43,7 +43,10 @@ anywhere.
    python docs/generate_commands.py --check
    ```
 
-4. Commit and push to `main`, and wait for CI to pass.
+4. Commit on a branch, push it and open a pull request. `main` is protected: nobody can push to it directly, and a
+   pull request can only be merged once every CI job has passed. Merge it, then release from `main`. If you rename,
+   add or remove a CI job, update the list of required checks too (**Settings → Branches**), or pull requests will
+   wait for a job that no longer exists.
 5. On GitHub, go to **Releases → Draft a new release**, create the tag `1.0.1` (it must match
    `__version__`; a leading `v` also works), paste the changelog entry and **Publish release**.
 6. The *Upload Python Package* workflow then:

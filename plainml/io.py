@@ -155,7 +155,14 @@ def _read_file(source: str, fmt: str, sheet: str | int | None, engine: str) -> p
         if fmt == "parquet":
             return pl.read_parquet(source).to_pandas()
         separator = "\t" if fmt == "tsv" else ","
-        return pl.read_csv(source, separator=separator, infer_schema_length=10000).to_pandas()
+        try:
+            table = pl.read_csv(source, separator=separator, infer_schema_length=10000)
+            if table.width == 1 and fmt == "csv" and local:  # semicolons, as below
+                separator = _sniff_delimiter(source)
+                table = pl.read_csv(source, separator=separator, infer_schema_length=10000)
+            return table.to_pandas()
+        except pl.exceptions.ComputeError:
+            pass  # not UTF-8, or a column that changes type far down: pandas copes with both
 
     if fmt == "csv":
         df = _read_delimited(source)

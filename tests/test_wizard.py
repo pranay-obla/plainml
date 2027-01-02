@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import plainml
 from plainml import wizard
 
 
@@ -70,3 +71,48 @@ def test_wizard_forecasts_groups(
     run = next((tmp_path / "runs").iterdir())
     forecast = pd.read_csv(run / "forecast.csv")
     assert set(forecast["shop"]) == {"a", "b"} and len(forecast) == 14
+
+
+def test_wizard_predicts_and_saves(
+    answers: list[Any], iris_csv: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wizard.run_wizard(start="predict")  # asks nothing when there is no model yet
+    assert "No trained models yet" in capsys.readouterr().out
+    run = plainml.train(
+        iris_csv, target="species", models=["nb"], ensemble=False, cv=3, verbose=False, report=False
+    ).run_dir
+    # which model, data file, where to save
+    answers += [run.name, "__other__", str(iris_csv), "answers.csv"]
+    wizard.run_wizard(start="predict")
+    assert "predicted_species" in pd.read_csv("answers.csv").columns
+
+
+def test_wizard_cleans(answers: list[Any], messy_csv: Path) -> None:
+    answers += ["clean", "__other__", str(messy_csv), "tidy.csv"]
+    wizard.run_wizard()
+    assert len(pd.read_csv("tidy.csv")) > 0
+
+
+@pytest.mark.parametrize(
+    ("action", "extra", "kind"),
+    [
+        ("cluster", [], "cluster"),
+        ("anomaly", [], "anomaly"),
+        ("importance", ["plan"], "importance"),
+    ],
+)
+def test_wizard_starts_the_other_tasks(
+    answers: list[Any], customers_csv: Path, action: str, extra: list[str], kind: str
+) -> None:
+    answers += [action, "__other__", str(customers_csv), *extra]
+    wizard.run_wizard()
+    assert plainml.load_run("latest").info["kind"] == kind
+
+
+def test_wizard_can_be_left(answers: list[Any], iris_csv: Path) -> None:
+    answers += ["quit"]
+    wizard.run_wizard()
+    answers += ["train", "__other__", str(iris_csv), None]  # Ctrl-C at the target question
+    with pytest.raises(KeyboardInterrupt):
+        wizard.run_wizard()
+    assert not Path("runs").exists()
