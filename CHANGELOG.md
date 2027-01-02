@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.2 (January 1, 2027)
 
 - **Fixed: dates on working days were treated as daily.** Month-end closing prices, the third Friday of each month
   and business quarters or years were forecast 30 steps ahead as if they were days, with no yearly season. They now
